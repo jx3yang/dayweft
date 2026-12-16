@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using Dayweft;
+using Status = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 
 internal static class Program
 {
@@ -26,6 +27,8 @@ internal static class Program
     [STAThread]
     public static void Main()
     {
+        MemoryChecks.Run();
+        ContextProbeChecks.Run();
         RevisionChecks.Run();
         ProjectWatcherChecks.Run();
         var demo = new Replay("resume");
@@ -105,6 +108,32 @@ internal static class Program
             Reject<InvalidDataException>(() => restored.CaptureProject([fact], now), "wrong project");
             restored.Forget(DateTimeOffset.MinValue, now);
             Check(store.Read().Length == 0, "project deletion");
+            var grid = new ContextFact("Spreadsheet", "Grid");
+            var playing = PlaybackProbe.Classify("Spotify.exe", Status.Playing)!;
+            Check(playing?.IsPlayback == true &&
+                PlaybackProbe.Classify("vlc.exe", Status.Paused)?.Role == "Paused" &&
+                PlaybackProbe.Classify("msedge.exe", Status.Playing) == null &&
+                PlaybackProbe.Classify("vlc.exe", Status.Stopped) == null &&
+                PlaybackProbe.Classify("private/vlc.exe", Status.Playing) == null, "only known media sessions");
+            restored.Start(false, false, now, allowContext: true);
+            restored.CaptureContext(grid, playing, now);
+            restored.CaptureContext(grid, playing, now.AddSeconds(3));
+            Check(store.Read().Single().Context == grid, "no folder required, deduplicate focus, omit playback");
+            restored.CaptureContext(null, null, now.AddSeconds(6));
+            restored.CaptureContext(grid, null, now.AddSeconds(9));
+            restored.Pause(now.AddSeconds(10));
+            restored.CaptureContext(new("Editor", "Document"), null, now.AddSeconds(11));
+            Check(store.Read().Length == 2, "coverage gap ends deduplication, pause denies late context");
+            restored.Start(false, false, now.AddMinutes(1), allowMedia: true);
+            restored.CaptureContext(grid, playing, now.AddMinutes(1));
+            Check(store.Read().Length == 3 && store.Read().Last().Context == playing, "playback alone");
+            Reject<InvalidDataException>(() => restored.CaptureContext(null, grid, now.AddMinutes(2)), "crossed consent");
+            Reject<InvalidDataException>(() => store.Write([new(Guid.NewGuid(), now, Category.Editor, Context: grid)]),
+                "reject context on app observation");
+            Reject<InvalidDataException>(() => store.Write([new(Guid.NewGuid(), now, Category.Context,
+                Context: new("Editor", "synthetic-secret"))]), "reject free text on disk");
+            restored.Forget(DateTimeOffset.MinValue, now.AddMinutes(2));
+            Check(store.Read().Length == 0, "context erased");
             var app = new Application();
             var view = new MainWindow(store, desktop: false);
             view.Measure(new Size(640, 740));

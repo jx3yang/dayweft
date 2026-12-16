@@ -66,8 +66,13 @@ internal sealed class Program
             Select("ProjectTab");
             Search("Atlas debugging test");
             Check("Project evidence survived restart", HasTest);
+            Select("MemoryTab");
+            SearchMemory("editor test");
+            Check("Context and related evidence survived restart", HasContext);
             Select("ActivityTab");
             DeleteHistory();
+            Select("MemoryTab");
+            Check("Erase refreshed memory", MemoryEmpty);
             Quit();
 
             Launch(target);
@@ -75,6 +80,8 @@ internal sealed class Program
             Check("Deletion survived restart", Empty);
             Select("ProjectTab");
             Check("Project evidence erased", () => Text("ProjectSummary") == "No recorded changes.");
+            Select("MemoryTab");
+            Check("Memory deletion survived restart", MemoryEmpty);
             Quit();
         }
         finally
@@ -141,7 +148,8 @@ internal sealed class Program
     {
         Select("ActivityTab");
         Check("Explicit category consent required", () => !Control("StartButton").Current.IsEnabled
-            && Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Current.ToggleState == ToggleState.Off);
+            && Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Current.ToggleState == ToggleState.Off
+            && Pattern<TogglePattern>(Control("ContextConsent"), TogglePattern.Pattern).Current.ToggleState == ToggleState.Off);
     }
 
     private bool Empty() => Text("Recap") == "No matching starts recorded.";
@@ -152,6 +160,44 @@ internal sealed class Program
 
     private bool HasTest() => Text("ProjectSummary").Contains("Atlas · Goal: Debugging · 1 C# test file changed");
 
+    private void SearchMemory(string query) =>
+        Pattern<ValuePattern>(Control("MemorySearch"), ValuePattern.Pattern).SetValue(query);
+
+    private bool MemoryEmpty() => Text("MemorySummary") == "No recorded activity.";
+
+    private bool HasContext()
+    {
+        var summary = Text("MemorySummary");
+        return summary.Contains("Editor") && summary.Contains("Text field") && summary.Contains("Atlas")
+            && summary.Contains("test") && !summary.Contains("synthetic-marker");
+    }
+
+    private void ExercisePasswordExclusion()
+    {
+        Pattern<TogglePattern>(Control("ContextConsent"), TogglePattern.Pattern).Toggle();
+        Check("Separate foreground context consent", () =>
+            Pattern<TogglePattern>(Control("ContextConsent"), TogglePattern.Pattern).Current.ToggleState == ToggleState.On);
+        Click("StartButton");
+        Check("Context locked during sampling", () =>
+            Text("Status").Contains("Recording") && !Control("ContextConsent").Current.IsEnabled);
+        step = "Show synthetic password control";
+        using (var editor = new EditorWindow(password: true))
+        {
+            Check("Editor category sampled with password control focused", () => editor.InFront && HasEditor(), 15);
+            // Allow another full three-second sample and its asynchronous role check.
+            Thread.Sleep(5000);
+            Check("Password control remained focused", () => editor.InFront && HasEditor());
+            Click("PauseButton");
+            Check("Paused after password check", () => Text("Status").Contains("Paused"));
+        }
+        Select("MemoryTab");
+        SearchMemory("text field");
+        Check("Password control excluded from field memory", () => Text("MemorySummary") == "No matching activity.");
+        SearchMemory("");
+        Select("ActivityTab");
+        DeleteHistory();
+    }
+
     private void ExerciseRecording()
     {
         OpenActivity();
@@ -160,6 +206,7 @@ internal sealed class Program
         Check("Editor consent enables Start", () =>
             Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Current.ToggleState == ToggleState.On
             && Control("StartButton").Current.IsEnabled);
+        ExercisePasswordExclusion();
         Directory.CreateDirectory(Path.Combine(Workspace, ".git"));
         var head = Path.Combine(Workspace, ".git", "HEAD");
         File.WriteAllText(head, new string('a', 40));
@@ -174,14 +221,25 @@ internal sealed class Program
         File.WriteAllText(Path.Combine(Workspace, "CalculatorTests.cs"), "synthetic-marker");
         File.WriteAllText(Path.Combine(Workspace, ".env"), "synthetic-marker");
         File.WriteAllText(head, new string('b', 40));
+        Select("MemoryTab");
         step = "Show synthetic editor";
         using (var editor = new EditorWindow())
         {
             Check("Synthetic editor in foreground", () => editor.InFront);
-            Check("Dispatcher captured foreground editor", () => editor.InFront && HasEditor(), 15);
+            Check("Foreground text field observed", () => editor.InFront &&
+                Text("MemorySummary").Contains("Editor · Text field focused"), 20);
             Click("PauseButton");
             Check("Paused after recording", () => Text("Status").Contains("Paused"));
         }
+        SearchMemory("editor test");
+        Check("Focused text field and project evidence linked after pause", HasContext);
+        WindowProof.Save(handle, "memory");
+        SearchMemory("passed");
+        Check("No invented outcome in memory", () => Text("MemorySummary") == "No matching activity.");
+        SearchMemory("synthetic-marker");
+        Check("Synthetic text absent from memory search", () => Text("MemorySummary") == "No matching activity.");
+        Select("ActivityTab");
+        Check("Dispatcher captured foreground editor", HasEditor);
         Select("ProjectTab");
         Search("atlas debugging test");
         Check("Project search finds test change", HasTest);

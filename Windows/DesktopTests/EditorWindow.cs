@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 
@@ -17,35 +19,43 @@ internal sealed class EditorWindow : IDisposable
     private readonly Thread thread;
     private readonly Window window;
     private readonly IntPtr handle;
+    private readonly Control focusedControl;
 
-    internal EditorWindow()
+    internal EditorWindow(bool password = false)
     {
-        var shown = new TaskCompletionSource<(Window, IntPtr)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var shown = new TaskCompletionSource<(Window, IntPtr, Control)>(TaskCreationOptions.RunContinuationsAsynchronously);
         thread = new Thread(() =>
         {
             try
             {
+                Control input = password
+                    ? new PasswordBox { Password = "synthetic-marker" }
+                    : new TextBox { Text = "synthetic-marker" };
                 var editor = new Window
                 {
                     Title = "Dayweft desktop check",
-                    Content = "Synthetic editor · no typing required",
+                    Content = input,
                     Width = 360, Height = 100,
                     WindowStartupLocation = WindowStartupLocation.CenterScreen
                 };
                 editor.Closed += (_, _) => Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Normal);
                 editor.Show();
                 editor.Activate();
-                shown.SetResult((editor, new WindowInteropHelper(editor).Handle));
+                editor.Dispatcher.InvokeAsync(() =>
+                {
+                    Keyboard.Focus(input);
+                    shown.SetResult((editor, new WindowInteropHelper(editor).Handle, input));
+                }, DispatcherPriority.Loaded);
                 Dispatcher.Run();
             }
             catch (Exception error) { shown.TrySetException(error); }
         }) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        (window, handle) = shown.Task.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+        (window, handle, focusedControl) = shown.Task.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
     }
 
-    internal bool InFront => GetForegroundWindow() == handle;
+    internal bool InFront => GetForegroundWindow() == handle && focusedControl.Dispatcher.Invoke(() => focusedControl.IsKeyboardFocused);
 
     public void Dispose()
     {

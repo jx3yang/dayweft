@@ -56,7 +56,10 @@ def fetch_evidence(run):
     dest.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         for entry in archive.infolist():
-            if entry.filename not in ("desktop-test.log", "desktop-proof/demo.png", "desktop-proof/recall.png", "desktop-proof/projects.png"):
+            if entry.filename not in (
+                "desktop-test.log", "desktop-proof/demo.png", "desktop-proof/recall.png",
+                "desktop-proof/projects.png", "desktop-proof/memory.png",
+            ):
                 continue
             if entry.file_size > 5_000_000:
                 sys.exit("Unexpectedly large evidence file.")

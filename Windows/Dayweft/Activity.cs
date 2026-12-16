@@ -8,13 +8,15 @@ using System.Text.Json.Serialization;
 
 namespace Dayweft;
 
-internal enum Category { End, Editor, Terminal, Project }
+internal enum Category { End, Editor, Terminal, Project, Context }
 internal sealed record Observation(Guid Id, DateTimeOffset At, Category Category,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectFact? Fact = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectFact? Fact = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ContextFact? Context = null)
 {
     internal bool Valid => Id != Guid.Empty && Enum.IsDefined(Category) &&
-        (Category == Category.Project ? Fact?.Valid == true : Fact == null);
-    public string Label => Fact?.Summary ?? (Category == Category.End ? "Interval ended" : Category.ToString());
+        (Category == Category.Project ? Fact?.Valid == true : Fact == null) &&
+        (Category == Category.Context ? Context?.Valid == true : Context == null);
+    public string Label => Context?.Summary ?? Fact?.Summary ?? (Category == Category.End ? "Interval ended" : Category.ToString());
     public string Time => At.LocalDateTime.ToString("MMM d · h:mm:ss tt");
 }
 
@@ -91,12 +93,14 @@ internal sealed class ProtectedHistory(string directory) : IHistory, IDisposable
     public void Dispose() => owner?.Dispose();
 }
 
-// Called only on the UI dispatcher. Sampling and saving are synchronous so no
+// Called only on the UI dispatcher. Only this owner commits samples so no
 // background queue can reinsert an event after pause or deletion.
 internal sealed class Activity(IHistory store)
 {
     private Category active;
-    private bool editors, terminals;
+    private bool editors, terminals, focusAllowed, mediaAllowed;
+    private ContextFact? lastFocus, lastMedia;
+    private DateTimeOffset focusAt, mediaAt;
     private string? project;
     private string goal = "";
     public bool Recording { get; private set; }
@@ -131,9 +135,9 @@ internal sealed class Activity(IHistory store)
     });
 
     public void Start(bool allowEditors, bool allowTerminals, DateTimeOffset now,
-        string? alias = null, string focus = "Unspecified") => Update(() =>
+        string? alias = null, string focus = "Unspecified", bool allowContext = false, bool allowMedia = false) => Update(() =>
     {
-        if (Recording || (alias == null ? !(allowEditors || allowTerminals) : !ProjectFact.Allowed(alias, focus))) throw new InvalidOperationException();
+        if (Recording || (alias == null ? !(allowEditors || allowTerminals || allowContext || allowMedia) : !ProjectFact.Allowed(alias, focus))) throw new InvalidOperationException();
         Load(now);
         if (Rows.LastOrDefault()?.At > now) throw new InvalidDataException();
         Save(Rows, now, force: true);
@@ -141,6 +145,9 @@ internal sealed class Activity(IHistory store)
         goal = focus;
         editors = allowEditors;
         terminals = allowTerminals;
+        lastFocus = lastMedia = null;
+        focusAllowed = allowContext;
+        mediaAllowed = allowMedia;
         Recording = true;
     });
 
@@ -170,9 +177,38 @@ internal sealed class Activity(IHistory store)
         Save(Rows.Concat(facts.Select(f => new Observation(Guid.NewGuid(), now, Category.Project, f))), now);
     });
 
+    // Point observations, independent of app intervals. A gap breaks
+    // deduplication. Refresh sustained states periodically for later recall.
+    internal void CaptureContext(ContextFact? focus, ContextFact? media, DateTimeOffset now) => Update(() =>
+    {
+        if (!Recording) return;
+        if (!focusAllowed) focus = null;
+        if (!mediaAllowed) media = null;
+        if (Rows.LastOrDefault()?.At > now ||
+            focus != null && (!focus.Valid || focus.Role is "Playing" or "Paused") ||
+            media != null && (!media.Valid || media.Role is not ("Playing" or "Paused")))
+            throw new InvalidDataException();
+        List<Observation> batch = [];
+        if (focus != null && (focus != lastFocus || now - focusAt >= TimeSpan.FromMinutes(5)))
+        {
+            batch.Add(new(Guid.NewGuid(), now, Category.Context, Context: focus));
+            focusAt = now;
+        }
+        if (media != null && (media != lastMedia ||
+            media.Role == "Playing" && now - mediaAt >= TimeSpan.FromMinutes(5)))
+        {
+            batch.Add(new(Guid.NewGuid(), now, Category.Context, Context: media));
+            mediaAt = now;
+        }
+        if (batch.Count > 0) Save(Rows.Concat(batch), now);
+        lastFocus = focus;
+        lastMedia = media;
+    });
+
     public void Pause(DateTimeOffset now)
     {
         project = null;
+        lastFocus = lastMedia = null;
         Sample(Category.End, now);
         Recording = false;
     }

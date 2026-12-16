@@ -45,6 +45,10 @@ public partial class MainWindow : Window
     private string? folder;
     private ProjectWatcher? watcher;
     private RevisionObserver? revision;
+    private ContextProbe? focusProbe;
+    private PlaybackProbe? playback;
+    private int generation;
+    private bool reading;
 
     internal MainWindow(IHistory storage, bool desktop = true, TestProfile? profile = null)
     {
@@ -78,13 +82,7 @@ public partial class MainWindow : Window
         tray.Visible = true;
         StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
 
-        sampling.Tick += (_, _) =>
-        {
-            if (!activity.Recording) return;
-            var previous = activity.Rows;
-            Guard(Sample);
-            if (previous != activity.Rows) RenderHistory();
-        };
+        sampling.Tick += SampleTick;
         cleanup.Tick += (_, _) => Guard(() =>
         {
             activity.Prune(DateTimeOffset.UtcNow);
@@ -126,12 +124,40 @@ public partial class MainWindow : Window
         RenderHistory();
     }
 
-    private void Sample()
+    private async void SampleTick(object? sender, EventArgs e)
+    {
+        if (!activity.Recording || reading) return;
+        var interval = generation;
+        reading = true;
+        try
+        {
+            var focusRead = focusProbe?.ReadAsync();
+            var mediaRead = playback?.ReadAsync();
+            var focus = focusRead == null ? null : await focusRead;
+            var media = mediaRead == null ? null : await mediaRead;
+            // A pause, lock or failure can occur during either OS call.
+            if (generation != interval || !activity.Recording) return;
+            Guard(() =>
+            {
+                var previous = activity.Rows;
+                Sample(focus, media);
+                if (previous != activity.Rows) RenderHistory();
+            });
+        }
+        catch (Exception)
+        {
+            if (generation == interval) Stop();
+        }
+        finally { reading = false; }
+    }
+
+    private void Sample(ContextFact? focus, ContextFact? media)
     {
         var now = DateTimeOffset.UtcNow;
         var category = Editors.IsChecked == true || Terminals.IsChecked == true
             ? Dayweft.Foreground.Read(profile) : Category.End;
         activity.Sample(category, now);
+        activity.CaptureContext(focus, media, now);
         if (watcher == null) return;
         var facts = watcher.Drain().Select(change => new ProjectFact(Projects.Alias,
             Projects.Goal, change.Kind, change.Language, change.Count)).ToList();
@@ -140,8 +166,13 @@ public partial class MainWindow : Window
         activity.CaptureProject(facts.ToArray(), now);
     }
 
-    private void ReleaseFolder()
+    private void ReleaseObservers()
     {
+        generation++;
+        focusProbe?.Dispose();
+        playback?.Dispose();
+        focusProbe = null;
+        playback = null;
         watcher?.Dispose();
         watcher = null;
         revision = null;
@@ -167,7 +198,8 @@ public partial class MainWindow : Window
         {
             sampling.Stop();
             cleanup.Stop();
-            ReleaseFolder();
+            ReleaseObservers();
+            Memories.Refresh([]);
             Projects.Refresh(false, folder == null ? null : Projects.Alias, []);
             try { activity.Pause(DateTimeOffset.UtcNow); } catch { }
             Error.Text = "Paused. Check your project folder, account, clock and storage. Changes may not have been saved.";
@@ -187,10 +219,12 @@ public partial class MainWindow : Window
         tray.Text = running ? "Dayweft · Recording" : "Dayweft · Paused";
         pauseItem.Enabled = running;
         PauseButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
-        Editors.IsEnabled = Terminals.IsEnabled = !running;
+        Editors.IsEnabled = Terminals.IsEnabled = ContextConsent.IsEnabled = !running;
+        MediaConsent.IsEnabled = !running && profile == null;
         ProjectConsent.Text = folder == null ? "Optional · Choose a folder in Projects to track changes."
             : $"Include {Projects.Alias} · Goal: {Projects.Goal} · Background file changes and Git revisions";
-        StartButton.IsEnabled = !running && (folder != null || Editors.IsChecked == true || Terminals.IsChecked == true);
+        StartButton.IsEnabled = !running && (ContextConsent.IsChecked == true || MediaConsent.IsChecked == true ||
+            folder != null || Editors.IsChecked == true || Terminals.IsChecked == true);
         Deletion.IsEnabled = !running && activity.Rows.Length > 0;
     }
 
@@ -201,7 +235,9 @@ public partial class MainWindow : Window
         Demo.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
         bool projects = ProjectTab.IsChecked == true;
         Projects.Visibility = projects ? Visibility.Visible : Visibility.Collapsed;
-        Live.Visibility = demo || projects ? Visibility.Collapsed : Visibility.Visible;
+        bool memory = MemoryTab.IsChecked == true;
+        Memories.Visibility = memory ? Visibility.Visible : Visibility.Collapsed;
+        Live.Visibility = demo || projects || memory ? Visibility.Collapsed : Visibility.Visible;
         Consent.Visibility = Deletion.Visibility = ActivityTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Filter.Visibility = RecallTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (!demo) Guard(() =>
@@ -219,7 +255,10 @@ public partial class MainWindow : Window
     private void Start(object sender, RoutedEventArgs e) => Guard(() =>
     {
         activity.Start(Editors.IsChecked == true, Terminals.IsChecked == true, DateTimeOffset.UtcNow,
-            folder == null ? null : Projects.Alias, Projects.Goal);
+            folder == null ? null : Projects.Alias, Projects.Goal,
+            ContextConsent.IsChecked == true, MediaConsent.IsChecked == true && profile == null);
+        if (ContextConsent.IsChecked == true) focusProbe = new ContextProbe(profile);
+        if (MediaConsent.IsChecked == true && profile == null) playback = new PlaybackProbe();
         if (folder != null)
         {
             watcher = new ProjectWatcher(folder);
@@ -236,7 +275,7 @@ public partial class MainWindow : Window
     private void Stop()
     {
         sampling.Stop();
-        ReleaseFolder();
+        ReleaseObservers();
         if (!activity.Recording) return;
         Guard(() =>
         {
@@ -275,6 +314,7 @@ public partial class MainWindow : Window
     private void RenderHistory()
     {
         Projects.Refresh(activity.Recording, folder == null ? null : Projects.Alias, activity.Rows);
+        Memories.Refresh(activity.Rows);
         bool recall = RecallTab.IsChecked == true;
         var starts = activity.Recall(recall ? Filter.SelectedIndex : 0, DateTimeOffset.UtcNow);
         History.ItemsSource = recall ? starts : activity.Rows.Reverse().ToArray();

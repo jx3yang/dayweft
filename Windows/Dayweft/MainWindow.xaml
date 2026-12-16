@@ -83,9 +83,10 @@
    </DockPanel>
    <Border Background="#E7EDE9" CornerRadius="10" Padding="4">
     <UniformGrid Rows="1">
-     <RadioButton x:Name="DemoTab" Content="Synthetic demo" IsChecked="True" Checked="Navigate"/>
+     <RadioButton x:Name="DemoTab" Content="Demo" IsChecked="True" Checked="Navigate"/>
      <RadioButton x:Name="ActivityTab" Content="My activity" Checked="Navigate"/>
      <RadioButton x:Name="ProjectTab" Content="Projects" Checked="Navigate"/>
+     <RadioButton x:Name="MemoryTab" Content="Memory" Checked="Navigate"/>
      <RadioButton x:Name="RecallTab" Content="Recall" Checked="Navigate"/>
     </UniformGrid>
    </Border>
@@ -136,9 +137,11 @@
     <StackPanel DockPanel.Dock="Top">
      <StackPanel x:Name="Consent">
       <TextBlock Text="Activity on this PC" FontWeight="SemiBold" FontSize="22" Margin="0,10"/>
-      <TextBlock Text="Save app categories, optional project changes, timestamps and IDs for up to seven days. No titles, keystrokes, commands or paths. An end marker can mean idle time or leaving a selected app." Foreground="#51645E"/>
+      <TextBlock Text="Choose what to remember for up to seven days. Search in Memory. No titles, field contents, keystrokes, images or audio." Foreground="#51645E"/>
+      <CheckBox x:Name="ContextConsent" Content="Focused controls in supported editors, Office, Explorer and players" Margin="0,10,0,6" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+      <CheckBox x:Name="MediaConsent" Content="Playback state in supported players, including background playback" Margin="0,0,0,8" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
       <TextBlock x:Name="ProjectConsent" Foreground="#14634E" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <DockPanel Margin="0,15">
+      <DockPanel Margin="0,10">
        <Button DockPanel.Dock="Right" Background="#14634E" Foreground="White" x:Name="StartButton" Content="Start recording" Click="Start"/>
        <CheckBox x:Name="Editors" Content="Editors" VerticalAlignment="Center" Margin="0,0,18,0" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
        <CheckBox x:Name="Terminals" Content="Terminals" VerticalAlignment="Center" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
@@ -159,6 +162,7 @@
     <TextBlock DockPanel.Dock="Bottom" x:Name="Details" Margin="0,8" FontSize="12" Foreground="#536862"/>
     <ListBox x:Name="History" ItemTemplate="{StaticResource LiveRow}" SelectionChanged="Inspect" AutomationProperties.Name="Recorded observations"/>
    </DockPanel>
+   <local:MemoryPanel x:Name="Memories" Visibility="Collapsed"/>
    <local:ProjectPanel x:Name="Projects" Visibility="Collapsed"/>
   </Grid>
  </DockPanel>

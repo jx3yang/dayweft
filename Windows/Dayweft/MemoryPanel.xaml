@@ -1,0 +1,42 @@
+<UserControl x:Class="Dayweft.MemoryPanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Foreground="#183932" FontFamily="Segoe UI" FontSize="14">
+ <DockPanel>
+  <StackPanel DockPanel.Dock="Top">
+   <DockPanel Margin="0,6,0,4">
+    <Button DockPanel.Dock="Right" Content="Clear" Click="Clear" Margin="8,0,0,0"/>
+    <TextBlock Text="Search memory" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+    <TextBox x:Name="MemorySearch" AutomationProperties.Name="Search memory" Padding="8,5"
+             VerticalContentAlignment="Center" BorderBrush="#90A99F" MaxLength="120" IsUndoEnabled="False"
+             SpellCheck.IsEnabled="False" TextChanged="Search"/>
+   </DockPanel>
+   <TextBlock Text="Try “editor yesterday” or “Atlas tests”. Words can match across nearby observations."
+              TextWrapping="Wrap" Foreground="#49615C" FontSize="13"/>
+   <DockPanel Margin="0,12,0,8">
+    <TextBlock x:Name="MatchCount" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="SemiBold"/>
+    <ComboBox x:Name="WindowsList" DisplayMemberPath="Caption" SelectionChanged="SelectWindow"
+              AutomationProperties.Name="Matching time windows, newest first"/>
+   </DockPanel>
+   <Border Background="#16483D" CornerRadius="10" Padding="14,10">
+    <TextBlock x:Name="MemorySummary" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="White"
+               Text="No recorded activity."/>
+   </Border>
+   <TextBlock Text="Grouped by time, up to 30 minutes. Focus alone cannot confirm an action. File changes can come from background tools."
+              Foreground="#49615C" FontSize="12" Margin="0,6,0,10" TextWrapping="Wrap"/>
+   <TextBlock Text="Supporting observations" FontWeight="SemiBold" Foreground="#08674F"/>
+  </StackPanel>
+  <ListBox x:Name="Evidence" AutomationProperties.Name="Supporting observations">
+   <ListBox.ItemTemplate>
+    <DataTemplate>
+     <Border BorderBrush="#DEE6E1" BorderThickness="0,0,0,1" Padding="4,8" ToolTip="{Binding Id}">
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Foreground="#506960" Margin="8,0,0,0"/>
+       <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+      </DockPanel>
+     </Border>
+    </DataTemplate>
+   </ListBox.ItemTemplate>
+  </ListBox>
+ </DockPanel>
+</UserControl>
