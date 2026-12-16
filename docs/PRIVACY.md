@@ -14,6 +14,20 @@ Dayweft should help its owner remember work while minimizing exposure to sensiti
 
 See the [Windows guide](WINDOWS.md) for current-user DPAPI, limits and deletion. Live data stays on its originating device.
 
+### What had focus, and did a control report a change?
+
+Turn on **Focus and text change signals** and press Start. This is independent of the Editors and Terminals interval switches. The app checks the active process against a fixed list and skips idle or unsupported windows. It uses the focused Windows UI Automation element's process ID, password flag and control type. Missing password status, password controls, a mismatched owner or an unknown role yield no context row. Ordinary app category starts, if enabled separately, can still appear.
+
+For approved text fields and documents, the sampler listens for a text change notification for about one second per three-second poll. It verifies the focused element and foreground again before accepting the result. It requests no value, name, keystroke, text range, clipboard data or window title. Unsupported providers, switches during sampling and timeouts can drop observations. Only one worker may be outstanding. Pause invalidates its results even if a native call is still finishing.
+
+History adds only a fixed app category, a fixed role and a change flag to each timestamped context observation. A change can be automated. The flag can reveal that something changed even when an app mislabels a sensitive field. App and control classifications are hints supplied by Windows and the app.
+
+### Was there media playback nearby?
+
+Turn on **Playback state** separately and press Start. This asks Windows for the current media session, including background playback, even when idle. The sampler checks the session's source identifier in memory against a short list. It accepts only playing or paused status from supported players. Unknown sources, errors or timeouts produce no observation. It never requests track information, artwork or audio. Only the generic media player category and state enter history. Playing cannot establish that a person was listening.
+
+Both sources share the protected snapshot and deletion controls below. Memory rebuilds its time groups and summaries directly from remaining observations. Queries and derived results have no separate on-disk index. They remain visible while the app is open until cleared. Pause before **Forget last 15 minutes** or **Erase all activity**. Closing resets both permissions. Neither permission enables browser inspection, screenshots or microphone capture.
+
 ### What changed in the project I chose?
 
 On Windows, choosing one folder and pressing Start permits recursive change notifications and limited Git metadata reads while recording. No editor permission is needed. Background processes and sync tools can produce the same changes as interactive work. The selected goal is a user statement. The recorder cannot establish authorship or outcomes.

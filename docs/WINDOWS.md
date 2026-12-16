@@ -6,13 +6,25 @@
 2. Extract the whole ZIP to a folder you control. Open **Dayweft.exe** from that folder. Keep its supporting files together.
 3. The app opens on the synthetic demo with recording paused. Try **Project switch** and click the Go file change. Hide the highlighted row to see the answer change from Orbit to Atlas.
 
-This is an unsigned x64 desktop preview with the .NET runtime included. There is no installer, startup registration, background service or administrator requirement. If your PC requires signed software, follow your organization's policy.
+This is an unsigned x64 desktop preview targeting Windows 10 version 2004 or later with the .NET runtime included. There is no installer, startup registration, background service or administrator requirement. If your PC requires signed software, follow your organization's policy.
 
 ## Record only what you choose
 
-Open **My activity**. Select Editors, Terminals or both, then choose **Start recording**. Minimize to keep Dayweft in the notification area. Click the tray icon to return or right-click to pause or quit. Closing the window quits. Each launch starts paused.
+Open **My activity**. Enable any combination of focus signals, playback, Editors and Terminals, then choose **Start recording**. Minimize to keep Dayweft in the notification area. Click the tray icon to return or right-click to pause or quit. Closing the window quits. Each launch starts paused.
 
-The recorder asks which category is in front, and when that observation ends.
+### Remember activity without choosing a folder
+
+**Focus and text change signals** records the kind of control in focus. Supported processes include the editors below, Notepad, Word, Excel, PowerPoint, File Explorer folder windows, VLC and Windows Media Player. Examples include a document, a spreadsheet grid or a file list. A brief change notification from an eligible document or text field can add “Text changed” without exposing the text. Some apps provide incomplete accessibility support. Changes between samples can be missed.
+
+**Playback state** checks the current Windows media session for recognized Spotify, Windows player and VLC identifiers. Coverage varies by player version. This switch can record background playback even while another app has focus. No song names, track positions or audio are requested.
+
+Open **Memory** to search nearby evidence together. Try `Where did I leave off?`, `editing today`, `spreadsheet grid yesterday`, `playback playing` or `Atlas editor tests`. The dropdown switches between matching time ranges. Click Clear to reset the query. Queries use local word matching, a small synonym list and local calendar dates. They do not go to a model.
+
+Each group spans up to 30 minutes. A gap over ten minutes, local midnight or a change in project label or goal starts a new group. Terms can match separate rows in a group. A nearby file change cannot identify what was in the editor. “Editing” requires a text change notification, which can also come from software. A query about passing tests needs evidence the app does not collect.
+
+### Editor and terminal intervals
+
+The separate Editors and Terminals switches record category starts and ends.
 
 | Category | Recognized processes |
 | --- | --- |
@@ -36,7 +48,7 @@ Each three-second sample groups distinct recognized files by language and type. 
 
 ## Local data
 
-- Each live row holds a random ID, a UTC timestamp and a category. Project rows add the label, goal, language, type and count. Neither process names nor elapsed idle times are stored. No window titles, key events, screenshots, URLs, paths or command history are saved.
+- Each live row holds a random ID, a UTC timestamp and a category. Project rows add the label, goal, language, type and count. Context rows add a coarse app category, role or playback state and a text change flag. Neither process names nor elapsed idle times are stored. No window titles, key events, screenshots, URLs, paths or command history are saved.
 - The app protects the snapshot at `%LOCALAPPDATA%\Dayweft\activity.v1` with Windows DPAPI for the current user. Other code running under your Windows account can potentially decrypt it. History is separate from the Mac. There is no sync.
 - The limit is 4,096 events or seven days, whichever comes first. Pruning runs on load, write and every five minutes after history opens. Closed apps cannot prune.
 - Pause to **Forget last 15 minutes** or **Erase all activity**. Deletion replaces the snapshot and refreshes Recall. Backups and crash leftovers can persist. If the file cannot be decrypted, recording stays off. The app does not overwrite unreadable history.
@@ -76,12 +88,12 @@ CI mode checks the remote commit, submits a unique run ID and waits for that run
 The driver runs outside the published application, with no reference to its code. Windows UI Automation locates controls inside the launched process. The driver opens the app three times.
 
 1. Check the paused state. Select Project switch, follow a citation, hide its row and reset. Check that recording requires explicit category consent.
-2. Choose Editors and start recording. Activate a real helper window and wait for Dayweft's normal three-second foreground poll. Pause, then check both terminal and editor filters. Quit.
+2. Enable Editors and focus sampling. Verify a synthetic password control contributes no field metadata. Start a fresh recording with a synthetic project. Focus a text box, simulate edits and check that the control reports changes without disclosing its text. Test combined memory queries, project evidence and app filters. Quit.
 3. Relaunch paused and verify the entry survived. Invoke erase and accept the native confirmation dialog. Quit again.
 4. Open a third time, verify empty history and quit cleanly.
 
 Each run uses a unique test profile with its own mutex and DPAPI-protected history under `%TEMP%\Dayweft-DesktopTests`. The driver checks the test ID on the window before interacting with it. Only the helper process counts as an editor. Other process names and real idle input are ignored in this mode. The driver removes the temporary profile on exit.
 
-When available, window-only images of the isolated demo, Projects and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
+When available, window-only images of the isolated demo, Memory, Projects and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
 
-Real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.
+Real media sessions are disabled in the test profile. Player support, third-party control support, real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.

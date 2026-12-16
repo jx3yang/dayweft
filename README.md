@@ -10,6 +10,8 @@ Pick up where you left off, with a link from every fact to the observation behin
 
 Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No separate runtime is needed. Open **My activity** to choose editors and terminals, including Windows Terminal with WSL. Minimize to the notification area. Closing the window quits. The unsigned preview uses Windows account protection for history and manual Recall filters.
 
+**No folder required.** In **My activity**, opt into focused controls and text change notifications or media playback state. Open **Memory** and try `editing today` or `spreadsheet grid yesterday`. Each result shows the timestamped observations behind it. The recorder skips password controls and never requests field values or media titles. [See coverage and limitations](docs/WINDOWS.md#remember-activity-without-choosing-a-folder).
+
 Try the [offline walkthrough](docs/demo.html) by downloading and opening the HTML file. It uses synthetic data. The saved notes search is a concept.
 
 For more context, open **Projects**, choose one local folder and pick a label and optional goal. Start recording in **My activity**. Search for `Atlas debugging test` to find changes to test files under that label and goal. Dayweft can also detect a change in Git revision. It never reads source code or records screen or microphone input.
