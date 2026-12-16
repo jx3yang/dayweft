@@ -239,7 +239,7 @@ internal sealed class Program
         }
         WindowProof.Save(handle, "before-search");
         SearchMemory("editor");
-        Check("Editor search finds context", HasContext);
+        Check("Editor search finds context", () => Text("MemorySummary").Contains("Editor · Text field focused"));
         WindowProof.Save(handle, "editor");
         SearchMemory("editor test");
         Check("Focused text field and project evidence linked after pause", HasContext);
