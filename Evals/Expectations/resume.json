@@ -1,0 +1,14 @@
+{
+  "scenario": "resume",
+  "claims": [
+    {"kind":"files.changed","project":"p1","language":"swift","count":2,"evidence":["e2"]},
+    {"kind":"revision.changed","project":"p1","evidence":["e4"]}
+  ],
+  "unknown":["test_outcome"],
+  "reject":[
+    {"kind":"commit.created","project":"p1","evidence":["e4"]},
+    {"kind":"tests.passed","project":"p1","evidence":["e3"]},
+    {"kind":"files.changed","project":"p1","language":"swift","count":3,"evidence":["e2"]},
+    {"kind":"revision.changed","project":"p1","evidence":["missing"]}
+  ]
+}

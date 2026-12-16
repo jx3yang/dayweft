@@ -1,0 +1,16 @@
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.env
+.env.*
+*.sqlite*
+*.db
+*.log
+*.mlmodelc/
+*.gguf
+LocalData/
+
+# Local Codex session launcher
+/resume-session.sh
