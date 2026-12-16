@@ -1,10 +1,16 @@
 name: Windows
+run-name: Windows ${{ inputs.test_id || github.sha }}
 on:
   push:
-    paths: ['Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+    paths: ['Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
   pull_request:
-    paths: ['Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+    paths: ['Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
   workflow_dispatch:
+    inputs:
+      test_id:
+        description: Unique desktop run identifier
+        type: string
+        required: false
 permissions:
   contents: read
 jobs:
@@ -25,6 +31,12 @@ jobs:
       - name: Smoke test the packaged application
         shell: pwsh
         run: |
+          $invalid = Start-Process "$PWD/out/Dayweft.exe" -ArgumentList '--desktop-test bad-guid 0' -PassThru
+          if (!$invalid.WaitForExit(10000)) {
+            $invalid.Kill()
+            throw 'Invalid test profile opened a window'
+          }
+          if ($invalid.ExitCode -ne 2) { throw 'Expected invalid test arguments to be rejected' }
           $app = Start-Process "$PWD/out/Dayweft.exe" -PassThru
           try {
             if (!$app.WaitForInputIdle(20000)) { throw 'No UI event loop' }
@@ -42,6 +54,22 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
+      - name: Exercise packaged Dayweft through Windows UI Automation
+        timeout-minutes: 4
+        env:
+          DAYWEFT_PROOF_DIR: ${{ github.workspace }}/desktop-proof
+        run: |
+          dotnet run --project Windows/DesktopTests -c Release -- "$PWD/out/Dayweft.exe" 2>&1 | Tee-Object -FilePath desktop-test.log
+          exit $LASTEXITCODE
+      - name: Save desktop evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dayweft-desktop-proof
+          path: |
+            desktop-test.log
+            desktop-proof/*.png
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: Dayweft-Windows-x64

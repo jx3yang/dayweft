@@ -1,0 +1,274 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Automation;
+
+namespace DesktopTests;
+
+/// Drives only the launched process. No reference to the app assembly, no
+/// desktop-wide control search, coordinates, global input, or screenshots.
+internal sealed class Program
+{
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr owner, uint command);
+    [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr dialog, int item);
+    private const uint EnabledPopup = 6;
+    private const int YesButton = 6;
+
+    private readonly Guid run = Guid.NewGuid();
+    private Process app = null!;
+    private AutomationElement root = null!;
+    private IntPtr handle;
+    private string step = "Initialize driver";
+
+    [MTAThread]
+    private static int Main(string[] args)
+    {
+        if (args.Length != 1 || !File.Exists(args[0]))
+        {
+            Console.Error.WriteLine("Usage: DesktopTests.exe <path to Dayweft.exe>");
+            return 2;
+        }
+        var driver = new Program();
+        try
+        {
+            driver.Run(Path.GetFullPath(args[0]));
+            Console.WriteLine("PASS Desktop flow complete");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            // Never print window contents, file paths or arbitrary automation errors.
+            Console.Error.WriteLine($"FAIL {driver.step} ({error.GetType().Name})");
+            return 1;
+        }
+    }
+
+    private void Run(string target)
+    {
+        var profile = Path.Combine(Path.GetTempPath(), "Dayweft-DesktopTests", run.ToString("D"));
+        if (Directory.Exists(profile)) throw new IOException();
+        try
+        {
+            Launch(target);
+            step = "Save demo proof";
+            WindowProof.Save(handle, "demo");
+            ExerciseDemo();
+            ExerciseRecording();
+            Quit();
+
+            Launch(target);
+            OpenActivity();
+            Check("History survived restart", HasEditor);
+            DeleteHistory();
+            Quit();
+
+            Launch(target);
+            OpenActivity();
+            Check("Deletion survived restart", Empty);
+            Quit();
+        }
+        finally
+        {
+            // Delete only the two known files from this run's profile.
+            CleanupProcess();
+            if (Directory.Exists(profile))
+            {
+                var previous = step;
+                step = "Remove isolated profile";
+                if (File.GetAttributes(profile).HasFlag(FileAttributes.ReparsePoint)) throw new IOException();
+                File.Delete(Path.Combine(profile, "activity.v1"));
+                File.Delete(Path.Combine(profile, "activity.v1.lock"));
+                Directory.Delete(profile);
+                step = previous;
+            }
+        }
+    }
+
+    private void Launch(string target)
+    {
+        step = "Launch Dayweft";
+        app = Process.Start(new ProcessStartInfo(target)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(target)!,
+            ArgumentList = { "--desktop-test", run.ToString("D"), Environment.ProcessId.ToString() }
+        }) ?? throw new InvalidOperationException();
+        Check("Isolated Dayweft window", () =>
+        {
+            app.Refresh();
+            handle = app.MainWindowHandle;
+            if (handle == IntPtr.Zero) return false;
+            root = AutomationElement.FromHandle(handle);
+            return root.Current.ProcessId == app.Id && root.Current.AutomationId == $"DesktopTest_{run:D}";
+        }, 25);
+        Check("Starts paused on the demo", () => Text("Status").Contains("Paused") && Text("Project") == "Atlas");
+    }
+
+    private void ExerciseDemo()
+    {
+        Choose("Scenario", "Project switch");
+        Check("Project switch selects Orbit", () => Text("Project") == "Orbit");
+        Click("Fact_e4");
+        Check("Citation selects an observation", () => Control("HideButton").Current.IsEnabled);
+        Click("HideButton");
+        Check("Hiding cited row recomputes Atlas", () => Text("Project") == "Atlas");
+        Click("ResetButton");
+        Check("Reset restores Orbit", () => Text("Project") == "Orbit");
+    }
+
+    private void OpenActivity()
+    {
+        Select("ActivityTab");
+        Check("Explicit category consent required", () => !Control("StartButton").Current.IsEnabled
+            && Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Current.ToggleState == ToggleState.Off);
+    }
+
+    private bool Empty() => Text("Recap") == "No matching starts recorded.";
+    private bool HasEditor() => Text("Recap").Contains("Editor") && Text("Recap").Contains("1 recorded start");
+
+    private void ExerciseRecording()
+    {
+        OpenActivity();
+        Check("Synthetic replay did not enter live history", Empty);
+        Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Toggle();
+        Click("StartButton");
+        Check("Recording visible and categories locked", () =>
+            Text("Status").Contains("Recording") && !Control("Editors").Current.IsEnabled);
+        step = "Show synthetic editor";
+        using (var editor = new EditorWindow())
+        {
+            Check("Synthetic editor in foreground", () => editor.InFront);
+            Check("Dispatcher captured foreground editor", () => editor.InFront && HasEditor(), 15);
+            Click("PauseButton");
+            Check("Paused after recording", () => Text("Status").Contains("Paused"));
+        }
+        Select("RecallTab");
+        Choose("Filter", "Terminal starts");
+        Check("Terminal filter excludes editor", Empty);
+        Choose("Filter", "Editor starts");
+        Check("Editor filter restores evidence", HasEditor);
+        step = "Save recall proof";
+        WindowProof.Save(handle, "recall");
+    }
+
+    private void DeleteHistory()
+    {
+        // A native confirmation dialog can block Invoke until the user answers.
+        var erase = Control("EraseButton");
+        step = "Request history deletion";
+        var activation = Task.Run(() => Invoke(erase));
+        AutomationElement? yes = null;
+        Check("Native erase confirmation", () =>
+        {
+            var dialog = GetWindow(handle, EnabledPopup);
+            if (dialog == IntPtr.Zero || dialog == handle) return false;
+            var button = GetDlgItem(dialog, YesButton);
+            if (button == IntPtr.Zero) return false;
+            var prompt = AutomationElement.FromHandle(dialog);
+            yes = AutomationElement.FromHandle(button);
+            return prompt.Current.ProcessId == app.Id && prompt.Current.Name == "This cannot be undone"
+                && yes.Current.ProcessId == app.Id && yes.Current.IsEnabled;
+        });
+        step = "Confirm deletion";
+        Invoke(yes!);
+        activation.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+        Check("Erase cleared activity", Empty);
+    }
+
+    private void Quit()
+    {
+        Click("QuitButton");
+        step = "Clean application exit";
+        if (!app.WaitForExit(10000) || app.ExitCode != 0) throw new InvalidOperationException();
+        Console.WriteLine("PASS Clean application exit");
+        CleanupProcess();
+    }
+
+    private void CleanupProcess()
+    {
+        if (app == null) return;
+        if (!app.HasExited)
+        {
+            app.Kill();
+            if (!app.WaitForExit(5000)) throw new TimeoutException();
+        }
+        app.Dispose();
+        app = null!;
+    }
+
+    private static T Pattern<T>(AutomationElement element, AutomationPattern pattern) =>
+        (T)element.GetCurrentPattern(pattern);
+
+    private static void Invoke(AutomationElement element) =>
+        Pattern<InvokePattern>(element, InvokePattern.Pattern).Invoke();
+
+    private AutomationElement? ById(string id) => root.FindFirst(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, id));
+
+    private AutomationElement Control(string id)
+    {
+        AutomationElement? result = null;
+        Wait($"Find {id}", () => (result = ById(id)) != null);
+        return result!;
+    }
+
+    private string Text(string id) => ById(id)?.Current.Name ?? "";
+
+    private void Click(string id)
+    {
+        AutomationElement? item = null;
+        Wait($"Enable {id}", () => (item = ById(id))?.Current.IsEnabled == true);
+        step = $"Invoke {id}";
+        Invoke(item!);
+    }
+
+    private void Select(string id)
+    {
+        var radio = Control(id);
+        step = $"Select {id}";
+        Pattern<SelectionItemPattern>(radio, SelectionItemPattern.Pattern).Select();
+    }
+
+    private void Choose(string id, string option)
+    {
+        var combo = Control(id);
+        step = $"Expand {id}";
+        var expand = Pattern<ExpandCollapsePattern>(combo, ExpandCollapsePattern.Pattern);
+        expand.Expand();
+        AutomationElement? item = null;
+        Wait($"Find {option}", () =>
+        {
+            item = combo.FindFirst(TreeScope.Descendants, new AndCondition(
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem),
+                new PropertyCondition(AutomationElement.NameProperty, option)));
+            return item != null;
+        });
+        step = $"Choose {option}";
+        Pattern<SelectionItemPattern>(item!, SelectionItemPattern.Pattern).Select();
+        if (expand.Current.ExpandCollapseState == ExpandCollapseState.Expanded) expand.Collapse();
+    }
+
+    private void Check(string label, Func<bool> condition, int seconds = 10)
+    {
+        Wait(label, condition, seconds);
+        Console.WriteLine($"PASS {label}");
+    }
+
+    private void Wait(string label, Func<bool> condition, int seconds = 10)
+    {
+        step = label;
+        var watch = Stopwatch.StartNew();
+        do
+        {
+            if (app.HasExited) throw new InvalidOperationException();
+            try { if (condition()) return; }
+            catch (ElementNotAvailableException) { }
+            catch (COMException) { }
+            Thread.Sleep(100);
+        } while (watch.Elapsed < TimeSpan.FromSeconds(seconds));
+        throw new TimeoutException();
+    }
+}

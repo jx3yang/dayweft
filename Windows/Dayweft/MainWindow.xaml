@@ -69,6 +69,8 @@
    <DockPanel Margin="0,0,0,18">
     <Button x:Name="PauseButton" DockPanel.Dock="Right" Content="Pause" Click="Pause" Visibility="Collapsed"/>
     <TextBlock x:Name="Status" DockPanel.Dock="Right" Text="●  Paused" VerticalAlignment="Center" Margin="14,0" FontWeight="SemiBold"/>
+    <TextBlock DockPanel.Dock="Right" x:Name="TestBadge" Text="TEST PROFILE" Visibility="Collapsed"
+               FontSize="11" FontWeight="Bold" Foreground="#825800" VerticalAlignment="Center"/>
     <StackPanel Orientation="Horizontal">
      <Border CornerRadius="9" Width="37" Height="37" Background="#12614E">
       <Path Stroke="White" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -88,7 +90,7 @@
    <TextBlock x:Name="Error" Foreground="#AA3526" FontWeight="SemiBold" Margin="0,10,0,0"/>
   </StackPanel>
   <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-   <Button Content="Quit Dayweft" DockPanel.Dock="Right" Click="Quit"/>
+   <Button x:Name="QuitButton" Content="Quit Dayweft" DockPanel.Dock="Right" Click="Quit"/>
    <TextBlock Foreground="#536862" FontSize="12" VerticalAlignment="Center" Text="Local only   /   Minimize to tray   /   Close to quit"/>
   </DockPanel>
   <Grid>
@@ -109,7 +111,7 @@
       </StackPanel>
      </Border>
      <DockPanel Margin="0,12">
-      <Button DockPanel.Dock="Right" Content="Reset" Click="Reset"/>
+      <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="Reset" Click="Reset"/>
       <Button DockPanel.Dock="Right" x:Name="HideButton" Content="Hide selected" Click="HideSample" Margin="0,0,8,0"/>
       <TextBlock Text="Sample timeline" FontWeight="SemiBold" VerticalAlignment="Center" FontSize="16"/>
      </DockPanel>
@@ -148,8 +150,8 @@
      </Border>
     </StackPanel>
     <StackPanel x:Name="Deletion" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
-     <Button Content="Forget last 15 minutes" Click="Forget"/>
-     <Button Content="Erase all activity" Margin="10,0,0,0" Foreground="#942D21" Background="#F6E9E5" Click="Erase"/>
+     <Button x:Name="ForgetButton" Content="Forget last 15 minutes" Click="Forget"/>
+     <Button x:Name="EraseButton" Content="Erase all activity" Margin="10,0,0,0" Foreground="#942D21" Background="#F6E9E5" Click="Erase"/>
     </StackPanel>
     <TextBlock DockPanel.Dock="Bottom" x:Name="Details" Margin="0,8" FontSize="12" Foreground="#536862"/>
     <ListBox x:Name="History" ItemTemplate="{StaticResource LiveRow}" SelectionChanged="Inspect" AutomationProperties.Name="Recorded observations"/>

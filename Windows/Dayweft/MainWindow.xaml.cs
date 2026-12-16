@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -14,20 +15,26 @@ namespace Dayweft;
 public partial class MainWindow : Window
 {
     [STAThread]
-    public static void Main()
+    public static int Main(string[] args)
     {
-        using var mutex = new System.Threading.Mutex(true, @"Local\Dayweft.Tray.v1", out bool first);
+        using var profile = TestProfile.Open(args);
+        // Invalid test arguments must never open the normal user's history.
+        if (args.Length != 0 && profile == null) return 2;
+        var mutexName = profile == null ? @"Local\Dayweft.Tray.v1" : $@"Local\Dayweft.Test.{profile.Id:D}";
+        using var mutex = new System.Threading.Mutex(true, mutexName, out bool first);
         if (!first)
         {
+            if (profile != null) return 3;
             MessageBox.Show("Dayweft is already running. Open it from the notification area.", "Dayweft");
-            return;
+            return 0;
         }
         var app = new Application();
-        using var storage = new ProtectedHistory(Path.Combine(
+        using var storage = new ProtectedHistory(profile?.Directory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dayweft"));
-        app.Run(new MainWindow(storage));
+        return app.Run(new MainWindow(storage, profile: profile));
     }
 
+    private readonly TestProfile? profile;
     private readonly Activity activity;
     private readonly DispatcherTimer sampling = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly DispatcherTimer cleanup = new() { Interval = TimeSpan.FromMinutes(5) };
@@ -36,10 +43,16 @@ public partial class MainWindow : Window
     private Replay replay = new("resume");
     private bool ready;
 
-    internal MainWindow(IHistory storage, bool desktop = true)
+    internal MainWindow(IHistory storage, bool desktop = true, TestProfile? profile = null)
     {
+        this.profile = profile;
         activity = new Activity(storage);
         InitializeComponent();
+        if (profile != null)
+        {
+            AutomationProperties.SetAutomationId(this, $"DesktopTest_{profile.Id:D}");
+            TestBadge.Visibility = Visibility.Visible;
+        }
         ready = true;
         RenderDemo();
         if (!desktop) return;
@@ -58,7 +71,7 @@ public partial class MainWindow : Window
         {
             if (!activity.Recording) return;
             var previous = activity.Rows;
-            Guard(() => activity.Sample(Dayweft.Foreground.Read(), DateTimeOffset.UtcNow));
+            Guard(() => activity.Sample(Dayweft.Foreground.Read(profile), DateTimeOffset.UtcNow));
             if (previous != activity.Rows) RenderHistory();
         };
         cleanup.Tick += (_, _) => Guard(() =>
@@ -149,6 +162,7 @@ public partial class MainWindow : Window
         Error.Text = "";
         cleanup.Start();
         UpdateStatus();
+        if (profile != null) Dayweft.Foreground.AllowTestWindow(profile);
         sampling.Start();
         RenderHistory();
     });
@@ -239,6 +253,7 @@ public partial class MainWindow : Window
                 Background = Brushes.Transparent, Foreground = Brushes.White, Padding = new Thickness(0, 4, 0, 4),
                 HorizontalAlignment = HorizontalAlignment.Left
             };
+            AutomationProperties.SetAutomationId(link, $"Fact_{row.Id}");
             link.Click += (_, _) => { Samples.SelectedItem = row; Samples.ScrollIntoView(row); };
             Facts.Children.Add(link);
         }
