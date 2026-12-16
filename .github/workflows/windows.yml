@@ -28,11 +28,14 @@ jobs:
           $app = Start-Process "$PWD/out/Dayweft.exe" -PassThru
           try {
             if (!$app.WaitForInputIdle(20000)) { throw 'No UI event loop' }
-            for ($i = 0; $i -lt 40 -and !$app.MainWindowHandle; $i++) {
-              Start-Sleep -Milliseconds 250
+            # Wait for the WPF window, not just a process or tray handle.
+            for ($i = 0; $i -lt 60; $i++) {
               $app.Refresh()
+              if ($app.HasExited) { throw "Exited before showing UI ($($app.ExitCode))" }
+              if ($app.MainWindowTitle -eq 'Dayweft') { break }
+              Start-Sleep -Milliseconds 250
             }
-            if ($app.MainWindowTitle -ne 'Dayweft') { throw 'Missing paused window' }
+            if ($app.MainWindowTitle -ne 'Dayweft') { throw "Expected Dayweft, saw $($app.MainWindowTitle)" }
             if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000) -or $app.ExitCode -ne 0) {
               throw 'Unclean shutdown'
             }
