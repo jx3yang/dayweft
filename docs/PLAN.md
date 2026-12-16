@@ -2,6 +2,8 @@
 
 ## Implementation status
 
+- The [Windows tray preview](WINDOWS.md) supports opt-in editor and terminal activity, local protection, deletion and manual Recall. The desktop lock and sleep flow needs hands-on verification.
+
 - Resume supports two synthetic scenarios. The live timeline remains separate.
 - The macOS menu bar supports opt-in capture with pause, inspection, category selection, encrypted storage and deletion. Exercise Keychain denial, sleep, return, pause and restart on a test Mac before relying on it.
 - Recall supports five evidence filters with optional on-device language routing. Compare natural-language selections to manual filters per [the evaluation guide](../Prompts/recall.md).

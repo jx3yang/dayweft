@@ -10,7 +10,11 @@ Dayweft should help its owner remember work while minimizing exposure to sensiti
 | Git, selected projects | Verified change category and counts | Messages, authors, remotes, raw diffs |
 | Browser, optional | Approved site and resource category | Private or uncertain windows, raw URLs, queries, titles, page content |
 
-## Implemented live storage
+## Windows storage
+
+See the [Windows guide](WINDOWS.md) for current-user DPAPI, limits and deletion. Live data stays on its originating device.
+
+## macOS storage
 
 The app opens history when you enter My activity. Only an explicit Start begins observation. The live schema accepts an ID, timestamp, and editor, terminal or idle category. The UI rebuilds the recap from the remaining rows after deletion. Synthetic fixtures stay separate.
 

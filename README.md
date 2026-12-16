@@ -2,9 +2,15 @@
 
 Pick up where you left off, with a link from every fact to the observation behind it.
 
-**Local macOS prototype** · Start with two synthetic days or opt into a private timeline of editor and terminal activity. The app launches paused and has no network client. Resume uses a deterministic model substitute on synthetic data. Live activity has its own observation-based recap.
+**Windows and macOS previews** · Start with two synthetic days or opt into a private timeline of editor and terminal activity. The app launches paused and has no network client. Resume uses a deterministic model substitute on synthetic data. Live activity has its own observation-based recap.
 
-## Try it
+## Windows
+
+[Download from Windows builds](https://github.com/jx3yang/dayweft/actions/workflows/windows.yml) · [Setup and privacy guide](docs/WINDOWS.md)
+
+Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No separate runtime is needed. Open **My activity** to choose editors and terminals, including Windows Terminal with WSL. Minimize to the notification area. Closing the window quits. The unsigned preview uses Windows account protection for history and manual Recall filters.
+
+## macOS
 
 Use Swift 5.9 or later from the package root. On macOS 13 or later, launch the menu bar app and click the stacked squares icon.
 
@@ -50,6 +56,7 @@ The [delivery plan](docs/PLAN.md) covers future capture and local inference. See
 
 | Path | Responsibility |
 | --- | --- |
+| Windows | WPF desktop and tray app, protected storage and Windows checks |
 | Sources/DayweftApp | SwiftUI lifecycle, menu bar, permissions and dependency setup |
 | Sources/ReplayCLI | Terminal demo using the same core as the app |
 | Sources/Events | Versioned event types and approved values |

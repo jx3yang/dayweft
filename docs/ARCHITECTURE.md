@@ -1,6 +1,6 @@
 # Architecture
 
-One SwiftUI app with an in-process pipeline. Directory boundaries describe responsibilities. Start with a small number of Swift targets.
+Each platform ships a single desktop application with an in-process pipeline. SwiftUI hosts the macOS app. The [Windows app](WINDOWS.md) uses WPF and the notification area. Both use the same synthetic replay files. Live history stays in a separate, platform-specific encrypted snapshot. The following design describes the longer-term pipeline.
 
 ```text
 Consent + policy → scoped observer → typed event gate → local store
