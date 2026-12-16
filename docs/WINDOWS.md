@@ -102,7 +102,7 @@ Real media sessions are disabled in the test profile. Player support, third-part
 
 Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds a looping GIF from seven isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
 
-The publish job checks the current head of `main` and updates `dayweft.gif` on the separate [readme-demo branch](https://github.com/jx3yang/dayweft/tree/readme-demo). A failed test or missing frame leaves the previous tour in place. The README uses a stable URL, so cached copies can lag behind a successful run.
+The publish job commits [the GIF](dayweft.gif) directly to `main` when the rendered file changes and the tested commit is still the branch tip. A failed test or missing frame leaves the previous tour in place. GIF-only pushes are excluded from the Windows workflow. Pull the latest `main` before pushing more changes if the bot has added a refresh commit.
 
 To preview the animation locally on Linux, install ImageMagick and DejaVu Sans. After the [desktop test](#test-the-packaged-app-from-wsl), run the following command with `RUN_ID` set to the numeric GitHub Actions run ID.
 

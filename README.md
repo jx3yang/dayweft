@@ -2,7 +2,7 @@
 
 Pick up where you left off, with a link from every fact to the observation behind it.
 
-![Windows demo showing recording choices, an editor and test search, Git revision evidence and history deletion](https://raw.githubusercontent.com/jx3yang/dayweft/readme-demo/dayweft.gif)
+![Windows demo showing recording choices, an editor and test search, Git revision evidence and history deletion](docs/dayweft.gif)
 
 [Try the interactive sample](docs/demo.html) · [How the demo stays current](docs/WINDOWS.md#readme-walkthrough)
 

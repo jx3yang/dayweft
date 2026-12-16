@@ -3,6 +3,7 @@ run-name: Windows ${{ inputs.test_id || github.sha }}
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/dayweft.gif']
   pull_request:
     paths: ['Scripts/render-demo.sh', 'Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
   workflow_dispatch:
@@ -120,22 +121,29 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Dayweft-tour
-      - name: Update the README asset without committing to main
+      - name: Refresh the walkthrough on the tested main commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY"
-          asset="$api/contents/dayweft.gif"
-          previous=$(gh api "$asset?ref=readme-demo" --jq .sha)
           if [[ $(gh api "$api/git/ref/heads/main" --jq .object.sha) != "$GITHUB_SHA" ]]; then
             echo "A newer push owns the walkthrough."
             exit 0
           fi
+          previous=$(gh api "$api/contents/docs/dayweft.gif?ref=$GITHUB_SHA" --jq .sha)
           if [[ $(git hash-object dayweft.gif) == "$previous" ]]; then
             echo "Walkthrough unchanged."
             exit 0
           fi
-          base64 -w0 dayweft.gif | jq -Rs --arg sha "$previous" --arg source "$GITHUB_SHA" \
-            '{branch:"readme-demo", message:("Refresh Dayweft tour for " + $source), sha:$sha, content:.}' |
-            gh api --method PUT "$asset" --input - --jq .commit.html_url
+          # Require the tested tip even if another push lands during upload.
+          query='mutation($input: CreateCommitOnBranchInput!) {
+            createCommitOnBranch(input: $input) { commit { url } }
+          }'
+          base64 -w0 dayweft.gif | jq -Rs --arg query "$query" --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" '
+            {query: $query, variables: {input: {
+              branch: {repositoryNameWithOwner: $repo, branchName: "main"},
+              expectedHeadOid: $sha,
+              message: {headline: ("Refresh Dayweft tour for " + $sha[0:8])},
+              fileChanges: {additions: [{path: "docs/dayweft.gif", contents: .}]}
+            }}}' | gh api graphql --input - --jq .data.createCommitOnBranch.commit.url
