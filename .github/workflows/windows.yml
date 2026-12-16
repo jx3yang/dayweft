@@ -61,6 +61,11 @@ jobs:
         run: |
           dotnet run --project Windows/DesktopTests -c Release -- "$PWD/out/Dayweft.exe" 2>&1 | Tee-Object -FilePath desktop-test.log
           exit $LASTEXITCODE
+      - name: Validate the Windows side of the WSL launcher
+        if: github.event_name == 'push'
+        timeout-minutes: 4
+        shell: powershell
+        run: ./Scripts/test-windows-local.ps1 -Repo "$PWD"
       - name: Save desktop evidence
         if: always()
         uses: actions/upload-artifact@v4

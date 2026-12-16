@@ -8,3 +8,4 @@ Read README.md and docs/PLAN.md first. Start at the earliest unfinished mileston
 - Add privacy and rejection tests alongside new event kinds. Add a grounded positive example and an unsupported counterexample for model behavior.
 - Keep prompts versioned. Run the same evaluation cases after prompt or model changes. Never include real user data in prompts checked into this repository.
 - Run swift test for Swift changes and dotnet run --project Windows/Checks -c Release on Windows for Windows changes. Report live desktop flows separately from CI tests.
+- For Windows UI changes from WSL use `./Scripts/test-windows.sh`. Local mode includes working-tree edits. CI mode checks the pushed commit only. Inspect the run log and window evidence under `.build/desktop-proof/`. Never run destructive UI tests against the normal user profile.

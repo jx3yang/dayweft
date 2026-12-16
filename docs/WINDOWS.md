@@ -41,4 +41,36 @@ dotnet run --project Windows/Dayweft -c Release
 dotnet publish Windows/Dayweft -c Release -r win-x64 --self-contained true -o .build/windows
 ```
 
-The checks use synthetic observations and a disposable folder. CI also launches the published application paused and checks for clean shutdown. A desktop smoke test should cover minimize/restore, Windows Terminal and editor switches, idle timeout, lock/unlock, suspend/resume and deletion across relaunches.
+## Test the packaged app from WSL
+
+Run this from the repository root in WSL.
+
+```bash
+./Scripts/test-windows.sh
+```
+
+The command chooses a local desktop when Windows interop, an interactive PowerShell session with script execution permitted, and the Windows .NET 10 SDK are available. Otherwise it starts the Windows workflow on GitHub. A local test failure is reported directly. It does not trigger a remote retry.
+
+| Mode | What is tested | Requirements |
+| --- | --- | --- |
+| `--local` | Your working tree, including edits | Windows prerequisites above. Allow the two test windows to take focus. |
+| `--ci` | The pushed commit for your checked-out branch | Python 3, GitHub CLI signed in with Actions access, a github.com origin and the workflow on the default branch |
+
+Local runs stage only app and driver source files and bundled sample inputs in a temporary Windows directory. They publish a self-contained x64 preview, run the external driver and remove the staging directory. From Windows PowerShell you can also run `./Scripts/test-windows-local.ps1 -Repo "$PWD"`. The driver requires an unlocked interactive desktop.
+
+CI mode checks the remote commit, submits a unique run ID and waits for that run. It does not commit, push, or upload local edits. The launcher uses the current GitHub CLI login to call the GitHub API. The exit code reflects the outcome. CI also automatically runs the desktop test for changes to Windows code, replay fixtures, the launcher or the workflow.
+
+### What the test actually exercises
+
+The driver runs outside the published application, with no reference to its code. Windows UI Automation locates controls inside the launched process. The driver opens the app three times.
+
+1. Check the paused state. Select Project switch, follow a citation, hide its row and reset. Check that recording requires explicit category consent.
+2. Choose Editors and start recording. Activate a real helper window and wait for Dayweft's normal three-second foreground poll. Pause, then check both terminal and editor filters. Quit.
+3. Relaunch paused and verify the entry survived. Invoke erase and accept the native confirmation dialog. Quit again.
+4. Open a third time, verify empty history and quit cleanly.
+
+Each run uses a unique test profile with its own mutex and DPAPI-protected history under `%TEMP%\Dayweft-DesktopTests`. The driver checks the test ID on the window before interacting with it. Only the helper process counts as an editor. Other process names and real idle input are ignored in this mode. The driver removes the temporary profile on exit.
+
+When available, window-only images of the isolated demo and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
+
+Real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.

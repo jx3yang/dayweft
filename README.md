@@ -10,6 +10,8 @@ Pick up where you left off, with a link from every fact to the observation behin
 
 Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No separate runtime is needed. Open **My activity** to choose editors and terminals, including Windows Terminal with WSL. Minimize to the notification area. Closing the window quits. The unsigned preview uses Windows account protection for history and manual Recall filters.
 
+[Test from WSL](docs/WINDOWS.md#test-the-packaged-app-from-wsl) with `./Scripts/test-windows.sh`. The driver operates the published app through Windows UI Automation, exercises foreground sampling with an isolated helper window and verifies persistence and deletion across three launches.
+
 ## macOS
 
 Use Swift 5.9 or later from the package root. On macOS 13 or later, launch the menu bar app and click the stacked squares icon.
