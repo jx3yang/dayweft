@@ -1,5 +1,12 @@
 # Delivery plan
 
+## Implementation status
+
+- Resume supports two synthetic scenarios. The live timeline remains separate.
+- The macOS menu bar supports opt-in capture with pause, inspection, category selection, encrypted storage and deletion. Exercise Keychain denial, sleep, return, pause and restart on a test Mac before relying on it.
+- Recall supports five evidence filters with optional on-device language routing. Compare natural-language selections to manual filters per [the evaluation guide](../Prompts/recall.md).
+- Project folder and Git signals remain synthetic. Live project identification, generated diary entries and long-term memory are future work.
+
 ## First useful experience
 
 Open the menu bar after a break. See the last project with reliable evidence, what changed, and what remains unknown. Click any claim to see the supporting observations. Correct the project or forget the interval. The next answer should reflect that choice.

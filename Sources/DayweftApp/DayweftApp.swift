@@ -11,7 +11,7 @@ struct DayweftApp: App {
     @State private var session: DemoSession? = try? DemoSession()
     @State private var page = Page.demo
 
-    private enum Page: Hashable { case demo, activity }
+    private enum Page: Hashable { case demo, activity, recall }
 
     var body: some Scene {
         MenuBarExtra {
@@ -39,6 +39,7 @@ struct DayweftApp: App {
                     Text("My activity")
                         .tag(Page.activity)
                         .help("Open local history using Keychain. Recording starts only when you choose it.")
+                    Text("Recall").tag(Page.recall).help("Explore the same local history using Keychain.")
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -59,6 +60,8 @@ struct DayweftApp: App {
                         ReplayPanel(session: $session)
                     case .activity:
                         ActivityPanel(live: live)
+                    case .recall:
+                        RecallPanel(live: live)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

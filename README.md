@@ -12,11 +12,17 @@ Use Swift 5.9 or later from the package root. On macOS 13 or later, launch the m
 swift run Dayweft
 ```
 
+For a local menu bar app bundle, run `Scripts/package-macos.sh` on a Mac. It creates an ad hoc signed preview in `.build/Dayweft.zip` for the build machine’s architecture. This developer preview has no Developer ID signature or notarization. Rebuild from source on your own Mac for local testing.
+
 ### My activity
 
 Open **My activity**, select Editors or Terminals, then choose **Start recording**. Keychain may ask for access. The menu bar icon changes while recording. Switch to a supported app, return to Dayweft, and inspect the timestamped rows. Pause before changing categories or deleting history. Restarting always clears consent.
 
 Only a category, timestamp and random ID are saved. The observer recognizes Xcode, VS Code, Cursor, Terminal and iTerm2. It discards app identifiers and ignores titles, commands, paths and browser content. An end marker can mean an app switch, idle time or interrupted coverage. See [signal limitations](docs/SYSTEM.md) and [storage and deletion](docs/PRIVACY.md).
+
+### Recall
+
+Choose a filter for the last editor or terminal start, all recent starts, today or yesterday. Each view lists its evidence. With the macOS 26 SDK and an available Apple on-device language model, you can also ask a short question like “When was my last editor session?” The model only receives the question and suggests one of five filters. Check the displayed filter before interpreting the results. Dates, counts and times come from code. Unrecognized responses show no answer. All filters work without a model.
 
 ### Synthetic demo
 
