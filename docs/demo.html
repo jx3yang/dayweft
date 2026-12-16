@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dayweft · A morning in Recall</title>
+<style>
+*{box-sizing:border-box} body{margin:0;color:#173d34;background:#f6f7f2;font:16px/1.5 "Segoe UI",system-ui,sans-serif}main{max-width:980px;margin:auto;padding:24px}header,nav,.row,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:32px}.brand{font-size:23px;font-weight:700;letter-spacing:-1px}.mark{display:inline-block;color:#fff;background:#11654f;padding:0 9px;border-radius:10px;margin-right:9px}small,.muted{color:#516b61;font-size:14px}h1{font:normal clamp(31px,5vw,48px)/1.1 Georgia;margin:10px 0 12px;letter-spacing:-1px}h2{font-size:20px;margin:0 0 8px}p{margin:6px 0 14px}button,input,select{font:inherit;color:inherit;padding:10px 14px;border:1px solid #d3e0d8;border-radius:10px;background:white}button,select{cursor:pointer}button:hover{background:#e7f2ec}button[aria-pressed=true]{background:#16483d;color:#fff;border-color:#16483d}button:disabled{opacity:.5;cursor:default}nav{margin:22px 0}nav button{font-size:15px;font-weight:600}.grid{display:grid;grid-template-columns:1.25fr 1fr;align-items:start;gap:20px}article,aside{background:white;border:1px solid #dbe5de;border-radius:18px;padding:22px}aside{background:#e5f0e7;overflow-wrap:anywhere}.label{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#25644e}.row{width:100%;text-align:left;border:0;border-bottom:1px solid #e6ece7;padding:12px 8px;border-radius:0;flex-wrap:nowrap}.row.selected{background:#e2f0eb;border-radius:8px}.row time{font-size:14px;font-variant-numeric:tabular-nums;width:85px}.dot{width:10px;height:10px;border-radius:50%;background:#197b5d}.terminal{background:#c17130}.end{background:#c0cac5}.row small{margin-left:auto}.actions{margin:16px 0 10px}.actions button{font-size:14px}code{font-size:13px;display:block;padding:12px;background:#fff;border-radius:10px;white-space:pre-wrap;margin:10px 0 16px}select,input{width:100%;margin:6px 0 10px}details{margin-top:12px}summary{cursor:pointer;font-weight:600}.note{padding:16px 0;border-bottom:1px solid #dbe5de}.note:last-child{border:0}footer{margin-top:22px;font-size:14px;color:#52685f}#status{min-height:24px;font-size:14px} [hidden]{display:none!important}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:14px}article,aside{padding:15px}nav{gap:5px}nav button{padding:9px;font-size:13px}.row{font-size:14px;gap:6px}.row small{font-size:12px}}
+</style>
+<main>
+<header><div class="brand"><span class="mark">W</span>Dayweft</div><small>Synthetic walkthrough · No recording</small></header>
+<div class="label">Wednesday, December 16 · 10:00 AM in New York</div>
+<h1>Where did I leave off?</h1>
+<p class="muted">Explore a sample morning. This page runs offline and never reads your activity.</p>
+<nav><button id="timeline">My activity</button><button id="projects">Projects</button><button id="recall">Recall</button><button id="idea">Search concept</button></nav>
+<section id="current">
+<div class="grid">
+<article>
+<h2 id="heading"></h2>
+<div id="projectFilter" hidden><label for="match">Search project history</label><input id="match" placeholder="Try Atlas debugging test" autocomplete="off"></div>
+<div id="filters" hidden><label for="filter" class="muted">Show recorded starts</label>
+<select id="filter"><option>Recent starts</option><option>Starts today</option><option>Starts yesterday</option><option>Editor starts</option><option>Terminal starts</option></select></div>
+<p id="count" class="muted"></p><div id="rows"></div>
+</article>
+<aside>
+<div class="label">Inspect a sample event</div>
+<h2 id="selection"></h2>
+<p id="meaning"></p>
+<code id="json"></code>
+<p class="muted">App rows save an ID, UTC time and category. Project rows add a preset label, goal, change type, language and count.</p>
+<details><summary>What survives a restart?</summary><p>Dayweft opens paused. My activity and Recall reload the encrypted history under your Windows account. The newest 4,096 events within seven days are retained when the app prunes.</p></details>
+</aside>
+</div>
+<div class="actions"><button id="forget">Forget last 15 minutes</button><button id="restart">Simulate restart</button><button id="reset">Reset sample</button></div>
+<div id="status" role="status">Try searching for Atlas test. Clear the search and forget the last 15 minutes to remove the Git observation.</div>
+</section>
+<section id="future" hidden>
+<div class="grid">
+<article><div class="label">Proposed feature · Sample notes only</div>
+<h2>Find a saved checkpoint</h2>
+<label for="query" class="muted">Search by project, topic or next step</label>
+<input id="query" type="search" value="Dayweft" maxlength="120" autocomplete="off">
+<div class="actions"><button>Dayweft</button><button>keyboard</button><button>Atlas</button><button>Yesterday</button></div>
+<div id="results" aria-live="polite"></div></article>
+<aside><h2>What would make this possible?</h2><p>At the end of a session, save a short note with a project name, what changed and your next step. You choose what to keep after the seven-day activity window expires.</p><p>Each result can show who supplied the information. A terminal event alone cannot tell us that a build passed.</p><p class="muted">This prototype matches words in three invented notes. Windows Recall currently offers the five filters on the Recall tab. These notes are separate from the sample timeline.</p></aside></div>
+</section>
+<footer>The walkthrough simulates the Windows app’s data and filters. Restart is simulated in this tab. Reloading the page restores the samples.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const change=(Kind,Language,Count=1)=>({Alias:'Atlas',Focus:'Debugging',Kind,Language,Count});
+const data=[[15,'16:10',1],[15,'16:18',0],[15,'16:18',2],[15,'16:23',0],[16,'09:04',1],[16,'09:21',0],[16,'09:21',2],[16,'09:26',0],[16,'09:29',1],[16,'09:34',3,change('source','C#',2)],[16,'09:40',3,change('test','C#')],[16,'09:43',0],[16,'09:52',2],[16,'09:54',3,change('revision','')],[16,'09:56',0]].map(([day,time,c,Fact],i)=>({
+ day,time,c,label:Fact?'Atlas · Goal: Debugging · '+(Fact.Kind==='revision'?'Git revision changed':Fact.Count+' C# '+Fact.Kind+' file'+(Fact.Count===1?'':'s')+' changed'):['Interval ended','Editor','Terminal'][c],
+ local:(+time.slice(0,2)%12||12)+time.slice(2)+(+time.slice(0,2)>=12?' PM':' AM'),
+ raw:{Id:'8c39c1f5-2174-4df8-9400-'+String(i+1).padStart(12,'0'),At:new Date('2026-12-'+day+'T'+time+':00-05:00').toISOString().replace('.000Z','+00:00'),Category:c,Fact}
+})).reverse();
+let saved=data,mode='timeline',selected;
+function draw(){
+ const recall=mode==='recall',f=el('filter').selectedIndex;
+ const projects=mode==='projects',terms=el('match').value.toLowerCase().trim().split(/\s+/);
+ el('projectFilter').hidden=!projects;
+ const list=projects?saved.filter(r=>r.c===3&&terms.every(t=>r.label.toLowerCase().includes(t))):recall?saved.filter(r=>(r.c===1||r.c===2)&&[true,r.day===16,r.day===15,r.c===1,r.c===2][f]):saved;
+ if(!list.includes(selected))selected=list[0];
+ el('heading').textContent=projects?'Project changes':recall?'Recall':'Recorded timeline';
+ el('filters').hidden=!recall;
+ el('count').textContent=recall?list.length+' recorded starts · Newest first':list.length+' observations · Select a row to see what was saved';
+ el('rows').replaceChildren();
+ for(const row of list){
+  const b=document.createElement('button');b.className='row'+(row===selected?' selected':'');
+  b.innerHTML='<time>'+row.local+'</time><span class="dot '+['end','','terminal',''][row.c]+'"></span>'+row.label+'<small>Dec '+row.day+'</small>';
+  b.onclick=()=>{selected=row;draw();el('rows').querySelector('.selected').focus({preventScroll:true})};el('rows').append(b)
+ }
+ el('selection').textContent=selected?selected.label+' · '+selected.local:(projects?'No matching changes':'No matching starts');
+ el('meaning').textContent=selected?['A selected app left the foreground, recording paused or input became idle. The event does not say which.','An editor came into focus. The record cannot identify a repository, file or edit.','A terminal came into focus. Even with WSL, the command and its result stay private.','Debugging is the goal you chose. Changes can include background work. These observations cannot establish whether a test passed or who made a commit.'][selected.c]:'Choose another filter.';
+ el('json').textContent=selected?JSON.stringify(selected.raw,null,2):'';
+ el('forget').disabled=saved.length!==data.length;
+}
+function page(id){
+ mode=id;selected=null;
+ for(const t of ['timeline','projects','recall','idea'])el(t).setAttribute('aria-pressed',String(id===t));
+ el('current').hidden=id==='idea';el('future').hidden=id!=='idea';draw()
+}
+for(const id of ['timeline','projects','recall','idea'])el(id).onclick=()=>page(id);
+el('match').oninput=el('filter').onchange=()=>{selected=null;draw()};
+el('forget').onclick=()=>{saved=saved.filter(r=>r.day!==16||r.time<'09:45');draw();el('status').textContent='Removed three observations. The most recent terminal start is now 9:21 AM.'};
+el('restart').onclick=()=>{selected=null;draw();el('status').textContent='Reopened paused with '+saved.length+' observations. Deleted events stay gone.'};
+el('reset').onclick=()=>{saved=data;selected=null;draw();el('status').textContent='All sample observations restored.'};
+const notes=[
+ ['Today · 9:43 AM','Dayweft','Fixed keyboard selection for the recording checkbox.','Verify that unchecking Editors disables Start.'],
+ ['Yesterday · 4:23 PM','Atlas','Compared retrieval results for short queries.','Check the three missed matches.'],
+ ['December 2 · 2:15 PM','Dayweft','Sketched a private timeline for editor and terminal sessions.','Decide how long to retain events.']
+];
+function search(){
+ const words=el('query').value.trim().toLowerCase().split(/\s+/);
+ const hits=notes.filter(n=>words.every(w=>n.join(' ').toLowerCase().includes(w)));
+ el('results').innerHTML=hits.map(([date,project,body,next])=>'<div class="note"><small>'+date+' · User note</small><h2>'+project+'</h2><p>'+body+'</p><b>Next step</b><br>'+next+'</div>').join('')||'No saved note matches those words.';
+}
+el('query').oninput=search;
+document.querySelectorAll('#future button').forEach(b=>b.onclick=()=>{el('query').value=b.textContent;search()});
+page('projects');search();
+</script></html>
