@@ -137,8 +137,8 @@
       <TextBlock Text="Save category changes, timestamps and random IDs for up to seven days. No titles, keystrokes, commands or paths. An end marker can mean idle time or leaving a selected app." Foreground="#51645E"/>
       <DockPanel Margin="0,15">
        <Button DockPanel.Dock="Right" Background="#14634E" Foreground="White" x:Name="StartButton" Content="Start recording" Click="Start"/>
-       <CheckBox x:Name="Editors" Content="Editors" VerticalAlignment="Center" Margin="0,0,18,0" Click="SettingsChanged"/>
-       <CheckBox x:Name="Terminals" Content="Terminals" VerticalAlignment="Center" Click="SettingsChanged"/>
+       <CheckBox x:Name="Editors" Content="Editors" VerticalAlignment="Center" Margin="0,0,18,0" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+       <CheckBox x:Name="Terminals" Content="Terminals" VerticalAlignment="Center" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
       </DockPanel>
      </StackPanel>
      <ComboBox x:Name="Filter" SelectedIndex="0" Margin="0,12" SelectionChanged="ShowFilter" AutomationProperties.Name="Recall filter">

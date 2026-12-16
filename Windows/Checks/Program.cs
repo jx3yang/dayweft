@@ -88,6 +88,10 @@ internal static class Program
             Check(view.Project.Text == "Atlas", "WPF hide and recompute");
             view.ActivityTab.IsChecked = true;
             Check(!view.StartButton.IsEnabled, "UI requires opt-in");
+            view.Editors.IsChecked = true;
+            Check(view.StartButton.IsEnabled, "checking a category enables Start without a mouse click");
+            view.Editors.IsChecked = false;
+            Check(!view.StartButton.IsEnabled, "removing the only category disables Start");
             view.RecallTab.IsChecked = true;
             Check(view.History.Items.Count == 0, "no fixture leakage into Recall");
             view.Close();

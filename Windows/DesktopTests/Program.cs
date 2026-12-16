@@ -134,6 +134,9 @@ internal sealed class Program
         OpenActivity();
         Check("Synthetic replay did not enter live history", Empty);
         Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Toggle();
+        Check("Editor consent enables Start", () =>
+            Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Current.ToggleState == ToggleState.On
+            && Control("StartButton").Current.IsEnabled);
         Click("StartButton");
         Check("Recording visible and categories locked", () =>
             Text("Status").Contains("Recording") && !Control("Editors").Current.IsEnabled);
