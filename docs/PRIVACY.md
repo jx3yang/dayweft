@@ -14,6 +14,15 @@ Dayweft should help its owner remember work while minimizing exposure to sensiti
 
 See the [Windows guide](WINDOWS.md) for current-user DPAPI, limits and deletion. Live data stays on its originating device.
 
+### What changed in the project I chose?
+
+On Windows, choosing one folder and pressing Start permits recursive change notifications and limited Git metadata reads while recording. No editor permission is needed. Background processes and sync tools can produce the same changes as interactive work. The selected goal is a user statement. The recorder cannot establish authorship or outcomes.
+
+- Windows supplies relative names in memory. Dayweft checks attributes, filters sensitive names, hidden items, reparse points and common build output, and classifies recognized extensions and manifests. It never opens changed source files. Opaque, per-recording salted identifiers deduplicate file notifications within a sample. A sensitive file with an ordinary name can still contribute to a count.
+- The Git check reads at most 512 bytes each from HEAD and, if applicable, a loose local branch ref. It compares valid revision IDs in memory. Unavailable or ambiguous metadata resets the baseline. It skips redirected Git directories, packed-only refs and unsupported names.
+- Project rows add a preset label, preset goal, kind, language and count to the existing ID, time and category. Revision rows carry an empty language and count of one. No path, filename, digest, hash, branch, commit text or search query enters history. The Windows picker may have its own state.
+- Watcher failure or overflow drops the batch and pauses recording on the next sample. Pause discards pending notifications and revision state. Clear releases the selected folder. Closing forgets the selection. Use Forget or Erase in My activity to delete protected project rows and rebuild the views. All rows share the same retention limits.
+
 ## macOS storage
 
 The app opens history when you enter My activity. Only an explicit Start begins observation. The live schema accepts an ID, timestamp, and editor, terminal or idle category. The UI rebuilds the recap from the remaining rows after deletion. Synthetic fixtures stay separate.

@@ -11,7 +11,8 @@ public partial class ProjectPanel : UserControl
     internal event Action? ClearRequested;
     private Observation[] changes = [];
 
-    public ProjectPanel() {
+    public ProjectPanel()
+    {
         InitializeComponent();
         AliasChoice.ItemsSource = ProjectFact.Aliases;
         GoalChoice.ItemsSource = ProjectFact.Goals;
@@ -43,13 +44,30 @@ public partial class ProjectPanel : UserControl
         if (IsInitialized) Render();
     }
 
+    // Use a bounded window ending at the last match. Repeated saves across
+    // batches may refer to the same file, so summarize areas without adding counts.
+    internal static string Recap(Observation[] newestFirst)
+    {
+        var latest = newestFirst[0];
+        var fact = latest.Fact!;
+        var areas = newestFirst.TakeWhile(r => latest.At - r.At <= TimeSpan.FromMinutes(30))
+            .Select(r => r.Fact!).Where(f => f.Alias == fact.Alias && f.Focus == fact.Focus)
+            .Select(f => f.Kind switch
+            {
+                "revision" => "Git revision", "ui" => "UI", "docs" => "documentation",
+                "test" => "tests", "config" => "configuration", _ => "source"
+            }).Distinct().ToArray();
+        string context = areas.Length > 1 ? $"\nChanges within 30 min · {string.Join(" + ", areas)}" : "";
+        return $"Latest · {latest.Time}\n{latest.Label}{context}";
+    }
+
     private void Render()
     {
         string[] terms = ProjectSearch.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var matches = changes.Where(row => terms.All(term =>
             row.Label.Contains(term, StringComparison.OrdinalIgnoreCase))).ToArray();
         ProjectSummary.Text = matches.Length > 0
-            ? $"Latest · {matches[0].Time}\n{matches[0].Label}"
+            ? Recap(matches)
             : terms.Length == 0 ? "No recorded changes." : "No matching changes.";
 
         Evidence.ItemsSource = matches.Select((row, index) => new

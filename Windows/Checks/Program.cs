@@ -79,6 +79,13 @@ internal static class Program
             restored.Prune(now.AddDays(8));
             Check(store.Read().Length == 0, "retention");
             var fact = new ProjectFact("Atlas", "Debugging", "test", "C#", 2);
+            Observation Change(int minutes, ProjectFact f) =>
+                new(Guid.NewGuid(), now.AddMinutes(-minutes), Category.Project, f);
+            var summary = ProjectPanel.Recap([Change(0, fact), Change(1, fact),
+                Change(3, fact with { Kind = "source" }), Change(4, fact with { Alias = "Orbit", Kind = "ui", Language = "XAML" }),
+                Change(6, fact with { Focus = "Maintenance", Kind = "config", Language = "JSON" }),
+                Change(31, fact with { Kind = "revision", Language = "", Count = 1 })]);
+            Check(summary.EndsWith("tests + source"), "limit related evidence to the same label, goal and time window");
             restored.Start(true, false, now);
             restored.CaptureProject([fact], now);
             restored.Pause(now);

@@ -190,7 +190,12 @@ internal sealed class Program
         Search("Git");
         Check("Revision movement visible", () => Text("ProjectSummary").Contains("Git revision changed"));
         Search("");
+        Check("Recap combines test and revision evidence", () =>
+            Text("ProjectSummary").Contains("Changes within 30 min") &&
+            Text("ProjectSummary").Contains("Git revision") && Text("ProjectSummary").Contains("tests"));
         WindowProof.Save(handle, "projects");
+        Click("ClearProject");
+        Check("Folder selection cleared", () => !Control("ClearProject").Current.IsEnabled && HasTest());
         Select("RecallTab");
         Choose("Filter", "Terminal starts");
         Check("Terminal filter excludes editor", Empty);

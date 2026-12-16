@@ -23,9 +23,20 @@ For WSL inside Windows Terminal, Dayweft sees the terminal category. It cannot i
 
 **Recall** lists matching starts and the most recent one. Filters use local dates and exclude end markers. They cannot establish how long you worked, whether a test passed or which file was open. Apple model routing is macOS-only. Windows uses manual filters.
 
+## Remember project work
+
+1. While paused, open **Projects** and choose one local project folder. A checkout at `/mnt/c/work/example` in WSL maps to `C:\work\example`. UNC shares including `\\wsl.localhost`, network drives and linked folders are unsupported.
+2. Pick a label such as **Atlas** and an optional goal such as **Debugging**. Keep labels distinct across folders. Dayweft forgets folder selections on exit, so reuse the same label for the same project next time.
+3. Open **My activity**, review the selection and press **Start recording**. Leave both app categories off to record project changes alone. Background writes count even while idle. Pause before changing the folder or goal.
+4. In **Projects**, search for `atlas debugging test`. Each word must appear in the same row. The recap shows the newest match and which areas changed under that label and goal among matches in the preceding 30 minutes. Clear the query to see all evidence.
+
+Each three-second sample groups distinct recognized files by language and type. Saving a file again in another sample can count it again. Creates, writes and rename destinations can register. Deletes and pending changes at pause are omitted. Test classification uses naming conventions. A test file change provides no pass or fail result. A Git revision change can come from a checkout, reset, pull or commit. See [capture rules](PRIVACY.md) for limitations.
+
+**Clear** removes the folder selection and leaves existing history intact. Use the deletion controls in **My activity** to remove rows.
+
 ## Local data
 
-- Each live row holds a random ID, a UTC timestamp and a category. Neither process names nor elapsed idle times are stored. No window titles, key events, screenshots, URLs, paths or command history are collected.
+- Each live row holds a random ID, a UTC timestamp and a category. Project rows add the label, goal, language, type and count. Neither process names nor elapsed idle times are stored. No window titles, key events, screenshots, URLs, paths or command history are saved.
 - The app protects the snapshot at `%LOCALAPPDATA%\Dayweft\activity.v1` with Windows DPAPI for the current user. Other code running under your Windows account can potentially decrypt it. History is separate from the Mac. There is no sync.
 - The limit is 4,096 events or seven days, whichever comes first. Pruning runs on load, write and every five minutes after history opens. Closed apps cannot prune.
 - Pause to **Forget last 15 minutes** or **Erase all activity**. Deletion replaces the snapshot and refreshes Recall. Backups and crash leftovers can persist. If the file cannot be decrypted, recording stays off. The app does not overwrite unreadable history.
@@ -71,6 +82,6 @@ The driver runs outside the published application, with no reference to its code
 
 Each run uses a unique test profile with its own mutex and DPAPI-protected history under `%TEMP%\Dayweft-DesktopTests`. The driver checks the test ID on the window before interacting with it. Only the helper process counts as an editor. Other process names and real idle input are ignored in this mode. The driver removes the temporary profile on exit.
 
-When available, window-only images of the isolated demo and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
+When available, window-only images of the isolated demo, Projects and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
 
 Real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.
