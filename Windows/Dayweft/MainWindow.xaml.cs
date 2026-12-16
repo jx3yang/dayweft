@@ -42,6 +42,9 @@ public partial class MainWindow : Window
     private readonly Forms.ToolStripMenuItem pauseItem = new("Pause recording");
     private Replay replay = new("resume");
     private bool ready;
+    private string? folder;
+    private ProjectWatcher? watcher;
+    private RevisionObserver? revision;
 
     internal MainWindow(IHistory storage, bool desktop = true, TestProfile? profile = null)
     {
@@ -53,6 +56,14 @@ public partial class MainWindow : Window
             AutomationProperties.SetAutomationId(this, $"DesktopTest_{profile.Id:D}");
             TestBadge.Visibility = Visibility.Visible;
         }
+        Projects.ChooseRequested += () => Guard(ChooseFolder);
+        Projects.ClearRequested += () =>
+        {
+            if (activity.Recording) return;
+            folder = null;
+            UpdateStatus();
+            RenderHistory();
+        };
         ready = true;
         RenderDemo();
         if (!desktop) return;
@@ -71,7 +82,7 @@ public partial class MainWindow : Window
         {
             if (!activity.Recording) return;
             var previous = activity.Rows;
-            Guard(() => activity.Sample(Dayweft.Foreground.Read(profile), DateTimeOffset.UtcNow));
+            Guard(Sample);
             if (previous != activity.Rows) RenderHistory();
         };
         cleanup.Tick += (_, _) => Guard(() =>
@@ -91,6 +102,49 @@ public partial class MainWindow : Window
             tray.ContextMenuStrip?.Dispose();
             tray.Dispose();
         };
+    }
+
+    private void ChooseFolder()
+    {
+        if (activity.Recording) return;
+        string selected;
+        if (profile != null) selected = Path.Combine(profile.Directory, "Workspace");
+        else
+        {
+            var picker = new OpenFolderDialog { Title = "Choose one local project folder", AddToRecent = false };
+            if (picker.ShowDialog(this) != true) return;
+            selected = picker.FolderName;
+        }
+        if (!ProjectWatcher.SafeRoot(selected))
+        {
+            Error.Text = "Choose a local project subfolder without hidden folders or links.";
+            return;
+        }
+        folder = selected;
+        Error.Text = "";
+        UpdateStatus();
+        RenderHistory();
+    }
+
+    private void Sample()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var category = Editors.IsChecked == true || Terminals.IsChecked == true
+            ? Dayweft.Foreground.Read(profile) : Category.End;
+        activity.Sample(category, now);
+        if (watcher == null) return;
+        var facts = watcher.Drain().Select(change => new ProjectFact(Projects.Alias,
+            Projects.Goal, change.Kind, change.Language, change.Count)).ToList();
+        if (revision?.Poll() == true)
+            facts.Add(new(Projects.Alias, Projects.Goal, "revision", "", 1));
+        activity.CaptureProject(facts.ToArray(), now);
+    }
+
+    private void ReleaseFolder()
+    {
+        watcher?.Dispose();
+        watcher = null;
+        revision = null;
     }
 
     private void SessionChange(object sender, SessionSwitchEventArgs e) => Dispatcher.InvokeAsync(Stop, DispatcherPriority.Send);
@@ -113,8 +167,10 @@ public partial class MainWindow : Window
         {
             sampling.Stop();
             cleanup.Stop();
+            ReleaseFolder();
+            Projects.Refresh(false, folder == null ? null : Projects.Alias, []);
             try { activity.Pause(DateTimeOffset.UtcNow); } catch { }
-            Error.Text = "Paused. Check your Windows account, clock and local storage. Changes may not have been saved.";
+            Error.Text = "Paused. Check your project folder, account, clock and storage. Changes may not have been saved.";
             History.ItemsSource = null;
             Details.Text = Recap.Text = "";
             UpdateStatus();
@@ -132,7 +188,9 @@ public partial class MainWindow : Window
         pauseItem.Enabled = running;
         PauseButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         Editors.IsEnabled = Terminals.IsEnabled = !running;
-        StartButton.IsEnabled = !running && (Editors.IsChecked == true || Terminals.IsChecked == true);
+        ProjectConsent.Text = folder == null ? "Optional · Choose a folder in Projects to track changes."
+            : $"Include {Projects.Alias} · Goal: {Projects.Goal} · Background file changes and Git revisions";
+        StartButton.IsEnabled = !running && (folder != null || Editors.IsChecked == true || Terminals.IsChecked == true);
         Deletion.IsEnabled = !running && activity.Rows.Length > 0;
     }
 
@@ -141,7 +199,9 @@ public partial class MainWindow : Window
         if (!ready) return;
         bool demo = DemoTab.IsChecked == true;
         Demo.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
-        Live.Visibility = demo ? Visibility.Collapsed : Visibility.Visible;
+        bool projects = ProjectTab.IsChecked == true;
+        Projects.Visibility = projects ? Visibility.Visible : Visibility.Collapsed;
+        Live.Visibility = demo || projects ? Visibility.Collapsed : Visibility.Visible;
         Consent.Visibility = Deletion.Visibility = ActivityTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Filter.Visibility = RecallTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (!demo) Guard(() =>
@@ -158,7 +218,13 @@ public partial class MainWindow : Window
 
     private void Start(object sender, RoutedEventArgs e) => Guard(() =>
     {
-        activity.Start(Editors.IsChecked == true, Terminals.IsChecked == true, DateTimeOffset.UtcNow);
+        activity.Start(Editors.IsChecked == true, Terminals.IsChecked == true, DateTimeOffset.UtcNow,
+            folder == null ? null : Projects.Alias, Projects.Goal);
+        if (folder != null)
+        {
+            watcher = new ProjectWatcher(folder);
+            revision = new RevisionObserver(folder);
+        }
         Error.Text = "";
         cleanup.Start();
         UpdateStatus();
@@ -170,6 +236,7 @@ public partial class MainWindow : Window
     private void Stop()
     {
         sampling.Stop();
+        ReleaseFolder();
         if (!activity.Recording) return;
         Guard(() =>
         {
@@ -207,6 +274,7 @@ public partial class MainWindow : Window
 
     private void RenderHistory()
     {
+        Projects.Refresh(activity.Recording, folder == null ? null : Projects.Alias, activity.Rows);
         bool recall = RecallTab.IsChecked == true;
         var starts = activity.Recall(recall ? Filter.SelectedIndex : 0, DateTimeOffset.UtcNow);
         History.ItemsSource = recall ? starts : activity.Rows.Reverse().ToArray();

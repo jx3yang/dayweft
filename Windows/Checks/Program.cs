@@ -26,6 +26,8 @@ internal static class Program
     [STAThread]
     public static void Main()
     {
+        RevisionChecks.Run();
+        ProjectWatcherChecks.Run();
         var demo = new Replay("resume");
         Check(demo.Evidence.Select(e => e.Id).SequenceEqual(["e2", "e4"]), "grounded sample");
         var other = new Replay("switching");
@@ -76,6 +78,26 @@ internal static class Program
             Check(!restored.Recording && restored.Rows.Length == 2, "forget and restart");
             restored.Prune(now.AddDays(8));
             Check(store.Read().Length == 0, "retention");
+            var fact = new ProjectFact("Atlas", "Debugging", "test", "C#", 2);
+            restored.Start(true, false, now);
+            restored.CaptureProject([fact], now);
+            restored.Pause(now);
+            Check(store.Read().Length == 0, "editor permission excludes project data");
+            restored.Start(false, false, now, "Atlas", "Debugging");
+            restored.CaptureProject([fact], now);
+            restored.Pause(now);
+            restored.CaptureProject([fact], now);
+            Check(store.Read().Single().Label == "Atlas · Goal: Debugging · 2 C# test files changed",
+                "counts support file changes only");
+            Check(restored.Recall(0, now).Length == 0, "project change never creates an app start");
+            foreach (var bad in new[] { fact with { Alias = "unsafe/path" }, fact with { Focus = "secret" },
+                fact with { Language = "private.cs" }, fact with { Kind = "passed" }, fact with { Count = -1 } })
+                Reject<InvalidDataException>(() => store.Write([new(Guid.NewGuid(), now, Category.Project, bad)]),
+                    "reject unexpected project metadata");
+            restored.Start(false, false, now, "Orbit", "Debugging");
+            Reject<InvalidDataException>(() => restored.CaptureProject([fact], now), "wrong project");
+            restored.Forget(DateTimeOffset.MinValue, now);
+            Check(store.Read().Length == 0, "project deletion");
             var app = new Application();
             var view = new MainWindow(store, desktop: false);
             view.Measure(new Size(640, 740));

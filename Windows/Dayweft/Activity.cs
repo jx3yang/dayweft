@@ -8,10 +8,13 @@ using System.Text.Json.Serialization;
 
 namespace Dayweft;
 
-internal enum Category { End, Editor, Terminal }
-internal sealed record Observation(Guid Id, DateTimeOffset At, Category Category)
+internal enum Category { End, Editor, Terminal, Project }
+internal sealed record Observation(Guid Id, DateTimeOffset At, Category Category,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectFact? Fact = null)
 {
-    public string Label => Category == Category.End ? "Interval ended" : Category.ToString();
+    internal bool Valid => Id != Guid.Empty && Enum.IsDefined(Category) &&
+        (Category == Category.Project ? Fact?.Valid == true : Fact == null);
+    public string Label => Fact?.Summary ?? (Category == Category.End ? "Interval ended" : Category.ToString());
     public string Time => At.LocalDateTime.ToString("MMM d · h:mm:ss tt");
 }
 
@@ -54,7 +57,7 @@ internal sealed class ProtectedHistory(string directory) : IHistory, IDisposable
         try
         {
             var rows = JsonSerializer.Deserialize<Observation[]>(data, Format) ?? throw new InvalidDataException();
-            if (rows.Any(r => r == null || !Enum.IsDefined(r.Category) || r.Id == Guid.Empty)
+            if (rows.Any(r => r == null || !r.Valid)
                 || rows.DistinctBy(r => r.Id).Count() != rows.Length
                 || !rows.SequenceEqual(rows.OrderBy(r => r.At))) throw new InvalidDataException();
             return rows;
@@ -65,6 +68,7 @@ internal sealed class ProtectedHistory(string directory) : IHistory, IDisposable
     public void Write(Observation[] rows)
     {
         Acquire();
+        if (rows.Any(row => !row.Valid)) throw new InvalidDataException();
         var data = JsonSerializer.SerializeToUtf8Bytes(rows, Format);
         var stage = file + "." + Guid.NewGuid().ToString("N");
         try
@@ -93,6 +97,8 @@ internal sealed class Activity(IHistory store)
 {
     private Category active;
     private bool editors, terminals;
+    private string? project;
+    private string goal = "";
     public bool Recording { get; private set; }
     public Observation[] Rows { get; private set; } = [];
 
@@ -102,6 +108,7 @@ internal sealed class Activity(IHistory store)
         catch
         {
             Recording = false;
+            project = null;
             active = Category.End;
             Rows = [];
             throw;
@@ -123,12 +130,15 @@ internal sealed class Activity(IHistory store)
         Save(Rows, now);
     });
 
-    public void Start(bool allowEditors, bool allowTerminals, DateTimeOffset now) => Update(() =>
+    public void Start(bool allowEditors, bool allowTerminals, DateTimeOffset now,
+        string? alias = null, string focus = "Unspecified") => Update(() =>
     {
-        if (Recording || !(allowEditors || allowTerminals)) throw new InvalidOperationException();
+        if (Recording || (alias == null ? !(allowEditors || allowTerminals) : !ProjectFact.Allowed(alias, focus))) throw new InvalidOperationException();
         Load(now);
         if (Rows.LastOrDefault()?.At > now) throw new InvalidDataException();
         Save(Rows, now, force: true);
+        project = alias;
+        goal = focus;
         editors = allowEditors;
         terminals = allowTerminals;
         Recording = true;
@@ -152,8 +162,17 @@ internal sealed class Activity(IHistory store)
         active = next;
     });
 
+    internal void CaptureProject(ProjectFact[] facts, DateTimeOffset now) => Update(() =>
+    {
+        if (!Recording || project == null || facts.Length == 0) return;
+        if (Rows.LastOrDefault()?.At > now || facts.Length > 128 ||
+            facts.Any(f => !f.Valid || f.Alias != project || f.Focus != goal)) throw new InvalidDataException();
+        Save(Rows.Concat(facts.Select(f => new Observation(Guid.NewGuid(), now, Category.Project, f))), now);
+    });
+
     public void Pause(DateTimeOffset now)
     {
+        project = null;
         Sample(Category.End, now);
         Recording = false;
     }
@@ -170,7 +189,7 @@ internal sealed class Activity(IHistory store)
     public Observation[] Recall(int filter, DateTimeOffset now)
     {
         var today = now.LocalDateTime.Date;
-        return Rows.Reverse().Where(row => row.Category != Category.End && row.At <= now && filter switch
+        return Rows.Reverse().Where(row => (row.Category is Category.Editor or Category.Terminal) && row.At <= now && filter switch
         {
             0 => true,
             1 => row.At.LocalDateTime.Date == today,

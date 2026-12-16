@@ -18,6 +18,7 @@ internal sealed class Program
     private const int YesButton = 6;
 
     private readonly Guid run = Guid.NewGuid();
+    private string Workspace => Path.Combine(Path.GetTempPath(), "Dayweft-DesktopTests", run.ToString("D"), "Workspace");
     private Process app = null!;
     private AutomationElement root = null!;
     private IntPtr handle;
@@ -62,17 +63,23 @@ internal sealed class Program
             Launch(target);
             OpenActivity();
             Check("History survived restart", HasEditor);
+            Select("ProjectTab");
+            Search("Atlas debugging test");
+            Check("Project evidence survived restart", HasTest);
+            Select("ActivityTab");
             DeleteHistory();
             Quit();
 
             Launch(target);
             OpenActivity();
             Check("Deletion survived restart", Empty);
+            Select("ProjectTab");
+            Check("Project evidence erased", () => Text("ProjectSummary") == "No recorded changes.");
             Quit();
         }
         finally
         {
-            // Delete only the two known files from this run's profile.
+            // Delete only known files from this run's profile.
             CleanupProcess();
             if (Directory.Exists(profile))
             {
@@ -81,6 +88,17 @@ internal sealed class Program
                 if (File.GetAttributes(profile).HasFlag(FileAttributes.ReparsePoint)) throw new IOException();
                 File.Delete(Path.Combine(profile, "activity.v1"));
                 File.Delete(Path.Combine(profile, "activity.v1.lock"));
+                if (Directory.Exists(Workspace))
+                {
+                    var git = Path.Combine(Workspace, ".git");
+                    if (File.GetAttributes(Workspace).HasFlag(FileAttributes.ReparsePoint) ||
+                        File.GetAttributes(git).HasFlag(FileAttributes.ReparsePoint)) throw new IOException();
+                    File.Delete(Path.Combine(git, "HEAD"));
+                    Directory.Delete(git);
+                    File.Delete(Path.Combine(Workspace, "CalculatorTests.cs"));
+                    File.Delete(Path.Combine(Workspace, ".env"));
+                    Directory.Delete(Workspace);
+                }
                 Directory.Delete(profile);
                 step = previous;
             }
@@ -129,6 +147,11 @@ internal sealed class Program
     private bool Empty() => Text("Recap") == "No matching starts recorded.";
     private bool HasEditor() => Text("Recap").Contains("Editor") && Text("Recap").Contains("1 recorded start");
 
+    private void Search(string query) =>
+        Pattern<ValuePattern>(Control("ProjectSearch"), ValuePattern.Pattern).SetValue(query);
+
+    private bool HasTest() => Text("ProjectSummary").Contains("Atlas · Goal: Debugging · 1 C# test file changed");
+
     private void ExerciseRecording()
     {
         OpenActivity();
@@ -137,9 +160,20 @@ internal sealed class Program
         Check("Editor consent enables Start", () =>
             Pattern<TogglePattern>(Control("Editors"), TogglePattern.Pattern).Current.ToggleState == ToggleState.On
             && Control("StartButton").Current.IsEnabled);
+        Directory.CreateDirectory(Path.Combine(Workspace, ".git"));
+        var head = Path.Combine(Workspace, ".git", "HEAD");
+        File.WriteAllText(head, new string('a', 40));
+        Select("ProjectTab");
+        Click("ChooseProject");
+        Choose("GoalChoice", "Debugging");
+        Select("ActivityTab");
+        Check("Project goal visible before consent", () => Text("ProjectConsent").Contains("Debugging"));
         Click("StartButton");
         Check("Recording visible and categories locked", () =>
             Text("Status").Contains("Recording") && !Control("Editors").Current.IsEnabled);
+        File.WriteAllText(Path.Combine(Workspace, "CalculatorTests.cs"), "synthetic-marker");
+        File.WriteAllText(Path.Combine(Workspace, ".env"), "synthetic-marker");
+        File.WriteAllText(head, new string('b', 40));
         step = "Show synthetic editor";
         using (var editor = new EditorWindow())
         {
@@ -148,6 +182,15 @@ internal sealed class Program
             Click("PauseButton");
             Check("Paused after recording", () => Text("Status").Contains("Paused"));
         }
+        Select("ProjectTab");
+        Search("atlas debugging test");
+        Check("Project search finds test change", HasTest);
+        Search("passed");
+        Check("No invented test result", () => Text("ProjectSummary") == "No matching changes.");
+        Search("Git");
+        Check("Revision movement visible", () => Text("ProjectSummary").Contains("Git revision changed"));
+        Search("");
+        WindowProof.Save(handle, "projects");
         Select("RecallTab");
         Choose("Filter", "Terminal starts");
         Check("Terminal filter excludes editor", Empty);
