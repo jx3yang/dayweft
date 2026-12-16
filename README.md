@@ -1,31 +1,43 @@
 # Dayweft
 
-A private macOS app that helps you pick up where you left off.
+Pick up where you left off, with a link from every fact to the observation behind it.
 
-> **Where did I leave off yesterday?**  
-> Two Swift files changed in Atlas. The checked-out revision changed at 4:18 PM. I can't tell whether the tests passed.  
-> [View the supporting events](Evals/Fixtures/resume.json)
+**Offline prototype** · The SwiftUI menu bar app and CLI replay two bundled, synthetic days. They use a deterministic stand-in for a model. They never observe your Mac, read your projects, request permissions or contact a server.
 
-This is a design and directory scaffold. There is no executable yet. The example is synthetic.
+## Try it
 
-Dayweft is a working name. The weft is the thread woven across a loom. Here, the threads are the small signs of work scattered across apps. Other candidates are **Dayfold** for a journal and **Lastleaf** for returning to your place.
+Use Swift 5.9 or later from the package root. On macOS 13 or later, launch the menu bar app and click the stacked squares icon.
 
-## Product
+```sh
+swift run Dayweft
+```
 
-One menu bar app, no extensions, shell hooks, or local web server. Start with an inspectable timeline. Use on-device models to connect related sessions, answer questions with evidence, and draft a diary the user can correct. Keep the timeline usable with every model offline.
+Select **Project switch**. A Go file changed in Orbit at 11:58 PM. Click that fact to highlight its source in the timeline. Use the minus button on that row to hide it. The answer switches to Atlas, the last remaining project with evidence. **Reset demo** restores the sample. Switching scenarios also resets the demo. Nothing is written to an activity database.
 
-## Start here
+Run the same example on Linux or macOS from a terminal.
 
-1. Read the [delivery plan](docs/PLAN.md) and [data flow](docs/ARCHITECTURE.md).
-2. Review the [capture rules](docs/PRIVACY.md) before adding any observer.
-3. Build the first slice against the [example events](Evals/Fixtures/resume.json), [model instructions](Prompts/resume.md), and [expected claims](Evals/Expectations/resume.json).
-4. Follow [AGENTS.md](AGENTS.md) when working with coding agents.
+```sh
+swift run dayweft-replay
+swift run dayweft-replay --switching
+swift run dayweft-replay --switching --forget e4
+swift test
+```
+
+## How the answer works
+
+1. Decode only known event shapes. Use the sample clock and time zone to find the preceding local calendar day.
+2. Select the latest project with evidence. If two projects tie at the latest instant, leave the project unknown.
+3. Pass up to 64 recent observations from that project to the fixture model. Keep names and unrelated activity outside the model input.
+4. Check each claim against the cited observation. Show the timeline even if the proposal fails. Terminal focus cannot tell us whether tests passed. A revision change alone cannot establish that you committed anything.
+
+The [delivery plan](docs/PLAN.md) covers future capture and local inference. See the [architecture](docs/ARCHITECTURE.md), [privacy requirements](docs/PRIVACY.md) and [agent guide](AGENTS.md) before adding observers.
 
 ## Directory map
 
 | Path | Responsibility |
 | --- | --- |
 | Sources/DayweftApp | SwiftUI lifecycle, menu bar, permissions and dependency setup |
+| Sources/ReplayCLI | Terminal demo using the same core as the app |
 | Sources/Events | Versioned event types and approved values |
 | Sources/Privacy | Capture policy, consent, validation and pause state |
 | Sources/Observers | Native system, Accessibility, project and browser signals |

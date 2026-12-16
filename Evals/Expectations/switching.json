@@ -1,0 +1,10 @@
+{
+  "scenario":"switching",
+  "claims":[{"kind":"files.changed","project":"p2","language":"go","count":1,"evidence":["e4"]}],
+  "unknown":["test_outcome"],
+  "reject":[
+    {"kind":"revision.changed","project":"p1","evidence":["e6"]},
+    {"kind":"revision.changed","project":"p1","evidence":["e3"]},
+    {"kind":"files.changed","project":"p1","language":"go","count":1,"evidence":["e4"]}
+  ]
+}

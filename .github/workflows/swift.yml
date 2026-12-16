@@ -1,0 +1,15 @@
+name: Swift
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift build --product Dayweft
+      - run: swift test
+      - run: swift run dayweft-replay --switching --forget e4

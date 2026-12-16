@@ -8,6 +8,8 @@ Open the menu bar after a break. See the last project with reliable evidence, wh
 
 ### 0. Prove the answer before recording anything
 
+The offline implementation uses Swift 5.9 and a macOS 13 deployment target for MenuBarExtra. The CLI shares the app’s presentation logic. Before enabling real capture, build on macOS and check both scenarios, citation highlighting, hide/reset, panel reopening, Quit, and absence of permission prompts. The demo only hides synthetic records in memory. Durable deletion belongs to milestone 1.
+
 - Create a Swift package for the core and a SwiftUI macOS host. Start with a replay clock and the synthetic Resume fixture.
 - Decode a closed event vocabulary. Reject unexpected fields. Build a deterministic evidence list and render it in the menu bar.
 - Define a model interface with a fixture implementation. Have it select relevant facts and emit typed claims. Validate each claim before rendering it.

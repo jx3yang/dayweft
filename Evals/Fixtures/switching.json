@@ -1,0 +1,15 @@
+{
+  "scenario":"switching",
+  "question":"Where did I leave off yesterday?",
+  "now":"2026-12-16T14:00:00Z",
+  "time_zone":"America/New_York",
+  "local_aliases":{"p1":"Atlas","p2":"Orbit"},
+  "events":[
+    {"id":"e1","version":1,"at":"2026-12-15T21:10:00Z","source":"system","kind":"app.active","payload":{"category":"editor"}},
+    {"id":"e2","version":1,"at":"2026-12-15T21:15:00Z","source":"projects","kind":"files.changed","payload":{"project":"p1","language":"swift","count":2}},
+    {"id":"e3","version":1,"at":"2026-12-15T21:18:00Z","source":"git","kind":"revision.changed","payload":{"project":"p1"}},
+    {"id":"e4","version":1,"at":"2026-12-16T04:58:00Z","source":"projects","kind":"files.changed","payload":{"project":"p2","language":"go","count":1}},
+    {"id":"e5","version":1,"at":"2026-12-16T04:59:00Z","source":"system","kind":"system.idle","payload":{}},
+    {"id":"e6","version":1,"at":"2026-12-16T05:00:00Z","source":"git","kind":"revision.changed","payload":{"project":"p1"}}
+  ]
+}
