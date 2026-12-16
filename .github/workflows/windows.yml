@@ -2,9 +2,9 @@ name: Windows
 run-name: Windows ${{ inputs.test_id || github.sha }}
 on:
   push:
-    paths: ['Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+    branches: [main]
   pull_request:
-    paths: ['Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+    paths: ['Scripts/render-demo.sh', 'Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
   workflow_dispatch:
     inputs:
       test_id:
@@ -81,3 +81,61 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 30
+
+  tour:
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dayweft-desktop-proof
+      - name: Render walkthrough from this build's isolated test
+        run: |
+          if ! command -v convert >/dev/null || [[ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core
+          fi
+          ./Scripts/render-demo.sh desktop-proof dayweft.gif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayweft-tour
+          path: dayweft.gif
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-tour:
+    needs: tour
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # No checkout or project code runs with a write token.
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dayweft-tour
+      - name: Update the README asset without committing to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY"
+          asset="$api/contents/dayweft.gif"
+          previous=$(gh api "$asset?ref=readme-demo" --jq .sha)
+          if [[ $(gh api "$api/git/ref/heads/main" --jq .object.sha) != "$GITHUB_SHA" ]]; then
+            echo "A newer push owns the walkthrough."
+            exit 0
+          fi
+          if [[ $(git hash-object dayweft.gif) == "$previous" ]]; then
+            echo "Walkthrough unchanged."
+            exit 0
+          fi
+          base64 -w0 dayweft.gif | jq -Rs --arg sha "$previous" --arg source "$GITHUB_SHA" \
+            '{branch:"readme-demo", message:("Refresh Dayweft tour for " + $source), sha:$sha, content:.}' |
+            gh api --method PUT "$asset" --input - --jq .commit.html_url

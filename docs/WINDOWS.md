@@ -97,3 +97,17 @@ Each run uses a unique test profile with its own mutex and DPAPI-protected histo
 When available, window-only images of the isolated demo, Memory, Projects and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
 
 Real media sessions are disabled in the test profile. Player support, third-party control support, real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.
+
+## README walkthrough
+
+Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds a looping GIF from seven isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
+
+The publish job checks the current head of `main` and updates `dayweft.gif` on the separate [readme-demo branch](https://github.com/jx3yang/dayweft/tree/readme-demo). A failed test or missing frame leaves the previous tour in place. The README uses a stable URL, so cached copies can lag behind a successful run.
+
+To preview the animation locally on Linux, install ImageMagick and DejaVu Sans. After the [desktop test](#test-the-packaged-app-from-wsl), run the following command with `RUN_ID` set to the numeric GitHub Actions run ID.
+
+```bash
+./Scripts/render-demo.sh .build/desktop-proof/"$RUN_ID" .build/dayweft.gif
+```
+
+When the walkthrough changes, keep the driver’s named frames, the evidence download list and the captions in `Scripts/render-demo.sh` in sync.
