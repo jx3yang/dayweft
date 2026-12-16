@@ -59,6 +59,8 @@ def fetch_evidence(run):
             if entry.filename not in (
                 "desktop-test.log", "desktop-proof/demo.png", "desktop-proof/recall.png",
                 "desktop-proof/projects.png", "desktop-proof/memory.png",
+                "desktop-proof/consent.png", "desktop-proof/before-search.png",
+                "desktop-proof/editor.png", "desktop-proof/revision.png", "desktop-proof/erased.png",
             ):
                 continue
             if entry.file_size > 5_000_000:

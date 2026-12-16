@@ -73,6 +73,7 @@ internal sealed class Program
             DeleteHistory();
             Select("MemoryTab");
             Check("Erase refreshed memory", MemoryEmpty);
+            WindowProof.Save(handle, "erased");
             Quit();
 
             Launch(target);
@@ -215,6 +216,7 @@ internal sealed class Program
         Choose("GoalChoice", "Debugging");
         Select("ActivityTab");
         Check("Project goal visible before consent", () => Text("ProjectConsent").Contains("Debugging"));
+        WindowProof.Save(handle, "consent");
         Click("StartButton");
         Check("Recording visible and categories locked", () =>
             Text("Status").Contains("Recording") && !Control("Editors").Current.IsEnabled);
@@ -235,6 +237,10 @@ internal sealed class Program
             Click("PauseButton");
             Check("Paused after recording", () => Text("Status").Contains("Paused"));
         }
+        WindowProof.Save(handle, "before-search");
+        SearchMemory("editor");
+        Check("Editor search finds context", HasContext);
+        WindowProof.Save(handle, "editor");
         SearchMemory("editor test");
         Check("Focused text field and project evidence linked after pause", HasContext);
         WindowProof.Save(handle, "memory");
@@ -251,6 +257,7 @@ internal sealed class Program
         Check("No invented test result", () => Text("ProjectSummary") == "No matching changes.");
         Search("Git");
         Check("Revision movement visible", () => Text("ProjectSummary").Contains("Git revision changed"));
+        WindowProof.Save(handle, "revision");
         Search("");
         Check("Recap combines test and revision evidence", () =>
             Text("ProjectSummary").Contains("Changes within 30 min") &&
