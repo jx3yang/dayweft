@@ -1,0 +1,47 @@
+name: Windows
+on:
+  push:
+    paths: ['Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check UI, replay, consent and protected storage
+        run: dotnet run --project Windows/Checks -c Release
+      - name: Publish standalone preview
+        run: dotnet publish Windows/Dayweft -c Release -r win-x64 --self-contained true -p:DebugType=None -o out
+      - name: Smoke test the packaged application
+        shell: pwsh
+        run: |
+          $app = Start-Process "$PWD/out/Dayweft.exe" -PassThru
+          try {
+            if (!$app.WaitForInputIdle(20000)) { throw 'No UI event loop' }
+            for ($i = 0; $i -lt 40 -and !$app.MainWindowHandle; $i++) {
+              Start-Sleep -Milliseconds 250
+              $app.Refresh()
+            }
+            if ($app.MainWindowTitle -ne 'Dayweft') { throw 'Missing paused window' }
+            if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000) -or $app.ExitCode -ne 0) {
+              throw 'Unclean shutdown'
+            }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayweft-Windows-x64
+          path: out/
+          if-no-files-found: error
+          retention-days: 30

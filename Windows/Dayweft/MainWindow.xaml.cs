@@ -1,0 +1,246 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
+
+namespace Dayweft;
+
+public partial class MainWindow : Window
+{
+    [STAThread]
+    public static void Main()
+    {
+        using var mutex = new System.Threading.Mutex(true, @"Local\Dayweft.Tray.v1", out bool first);
+        if (!first)
+        {
+            MessageBox.Show("Dayweft is already running. Open it from the notification area.", "Dayweft");
+            return;
+        }
+        var app = new Application();
+        using var storage = new ProtectedHistory(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dayweft"));
+        app.Run(new MainWindow(storage));
+    }
+
+    private readonly Activity activity;
+    private readonly DispatcherTimer sampling = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer cleanup = new() { Interval = TimeSpan.FromMinutes(5) };
+    private readonly Forms.NotifyIcon tray = new();
+    private readonly Forms.ToolStripMenuItem pauseItem = new("Pause recording");
+    private Replay replay = new("resume");
+    private bool ready;
+
+    internal MainWindow(IHistory storage, bool desktop = true)
+    {
+        activity = new Activity(storage);
+        InitializeComponent();
+        ready = true;
+        RenderDemo();
+        if (!desktop) return;
+
+        tray.ContextMenuStrip = new Forms.ContextMenuStrip();
+        tray.ContextMenuStrip.Items.Add("Open Dayweft", null, (_, _) => Restore());
+        tray.ContextMenuStrip.Items.Add(pauseItem);
+        tray.ContextMenuStrip.Items.Add("Quit", null, (_, _) => Close());
+        pauseItem.Click += (_, _) => Stop();
+        tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Restore(); };
+        UpdateStatus();
+        tray.Visible = true;
+        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
+
+        sampling.Tick += (_, _) =>
+        {
+            if (!activity.Recording) return;
+            var previous = activity.Rows;
+            Guard(() => activity.Sample(Dayweft.Foreground.Read(), DateTimeOffset.UtcNow));
+            if (previous != activity.Rows) RenderHistory();
+        };
+        cleanup.Tick += (_, _) => Guard(() =>
+        {
+            activity.Prune(DateTimeOffset.UtcNow);
+            RenderHistory();
+        });
+        SystemEvents.SessionSwitch += SessionChange;
+        SystemEvents.PowerModeChanged += PowerChange;
+        Closed += (_, _) =>
+        {
+            SystemEvents.SessionSwitch -= SessionChange;
+            SystemEvents.PowerModeChanged -= PowerChange;
+            Stop();
+            cleanup.Stop();
+            tray.Visible = false;
+            tray.ContextMenuStrip?.Dispose();
+            tray.Dispose();
+        };
+    }
+
+    private void SessionChange(object sender, SessionSwitchEventArgs e) => Dispatcher.InvokeAsync(Stop, DispatcherPriority.Send);
+    private void PowerChange(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode is PowerModes.Suspend or PowerModes.Resume) Dispatcher.InvokeAsync(Stop, DispatcherPriority.Send);
+    }
+
+    private void Restore()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void Guard(Action work)
+    {
+        try { work(); }
+        catch (Exception)
+        {
+            sampling.Stop();
+            cleanup.Stop();
+            try { activity.Pause(DateTimeOffset.UtcNow); } catch { }
+            Error.Text = "Paused. Check your Windows account, clock and local storage. Changes may not have been saved.";
+            History.ItemsSource = null;
+            Details.Text = Recap.Text = "";
+            UpdateStatus();
+        }
+    }
+
+    private void UpdateStatus()
+    {
+        bool running = activity.Recording;
+        Status.Text = running ? "●  Recording" : "●  Paused";
+        Status.Foreground = running ? Brushes.Firebrick : Brushes.DarkSlateGray;
+        Title = running ? "Dayweft · Recording" : "Dayweft";
+        tray.Icon = running ? Drawing.SystemIcons.Warning : Drawing.SystemIcons.Application;
+        tray.Text = running ? "Dayweft · Recording" : "Dayweft · Paused";
+        pauseItem.Enabled = running;
+        PauseButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        Editors.IsEnabled = Terminals.IsEnabled = !running;
+        StartButton.IsEnabled = !running && (Editors.IsChecked == true || Terminals.IsChecked == true);
+        Deletion.IsEnabled = !running && activity.Rows.Length > 0;
+    }
+
+    private void Navigate(object sender, RoutedEventArgs e)
+    {
+        if (!ready) return;
+        bool demo = DemoTab.IsChecked == true;
+        Demo.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
+        Live.Visibility = demo ? Visibility.Collapsed : Visibility.Visible;
+        Consent.Visibility = Deletion.Visibility = ActivityTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        Filter.Visibility = RecallTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (!demo) Guard(() =>
+        {
+            activity.Load(DateTimeOffset.UtcNow);
+            Error.Text = "";
+            cleanup.Start();
+            UpdateStatus();
+            RenderHistory();
+        });
+    }
+
+    private void SettingsChanged(object sender, RoutedEventArgs e) => UpdateStatus();
+
+    private void Start(object sender, RoutedEventArgs e) => Guard(() =>
+    {
+        activity.Start(Editors.IsChecked == true, Terminals.IsChecked == true, DateTimeOffset.UtcNow);
+        Error.Text = "";
+        cleanup.Start();
+        UpdateStatus();
+        sampling.Start();
+        RenderHistory();
+    });
+
+    private void Stop()
+    {
+        sampling.Stop();
+        if (!activity.Recording) return;
+        Guard(() =>
+        {
+            activity.Pause(DateTimeOffset.UtcNow);
+            UpdateStatus();
+            RenderHistory();
+        });
+    }
+
+    private void Pause(object sender, RoutedEventArgs e) => Stop();
+    private void Quit(object sender, RoutedEventArgs e) => Close();
+    private void Forget(object sender, RoutedEventArgs e) => Delete(false);
+    private void Erase(object sender, RoutedEventArgs e) => Delete(true);
+
+    private void Delete(bool all)
+    {
+        if (activity.Recording) return;
+        if (MessageBox.Show(this, all ? "Erase all recorded activity?" : "Forget the last 15 minutes?",
+            "This cannot be undone", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        Guard(() =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            activity.Forget(all ? DateTimeOffset.MinValue : now.AddMinutes(-15), now);
+            Error.Text = "";
+            UpdateStatus();
+            RenderHistory();
+        });
+    }
+
+    private void ShowFilter(object sender, SelectionChangedEventArgs e)
+    {
+        if (ready) RenderHistory();
+    }
+
+    private void RenderHistory()
+    {
+        bool recall = RecallTab.IsChecked == true;
+        var starts = activity.Recall(recall ? Filter.SelectedIndex : 0, DateTimeOffset.UtcNow);
+        History.ItemsSource = recall ? starts : activity.Rows.Reverse().ToArray();
+        Details.Text = "Select an observation to inspect its ID and UTC timestamp.";
+        Recap.Text = starts.Length == 0 ? "No matching starts recorded." :
+            $"Latest · {starts[0].Label} at {starts[0].Time}    /    {starts.Length} recorded {(starts.Length == 1 ? "start" : "starts")}";
+        Deletion.IsEnabled = !activity.Recording && activity.Rows.Length > 0;
+    }
+
+    private void Inspect(object sender, SelectionChangedEventArgs e)
+    {
+        if (History.SelectedItem is Observation row) Details.Text = $"{row.At:u}  ·  {row.Id}";
+    }
+
+    private void ChangeDemo(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ready) return;
+        replay = new Replay(Scenario.SelectedIndex == 0 ? "resume" : "switching");
+        RenderDemo();
+    }
+
+    private void Reset(object sender, RoutedEventArgs e) { replay.Reset(); RenderDemo(); }
+    private void SelectSample(object sender, SelectionChangedEventArgs e) => HideButton.IsEnabled = Samples.SelectedItem != null;
+    private void HideSample(object sender, RoutedEventArgs e)
+    {
+        if (Samples.SelectedItem is Sample item) replay.Hide(item);
+        RenderDemo();
+    }
+
+    private void RenderDemo()
+    {
+        Question.Text = replay.Question;
+        Day.Text = replay.Day;
+        Samples.ItemsSource = replay.Visible;
+        HideButton.IsEnabled = false;
+        var evidence = replay.Evidence;
+        Project.Text = evidence.LastOrDefault()?.Project ?? "No project evidence remains";
+        Facts.Children.Clear();
+        foreach (var row in evidence)
+        {
+            var link = new Button
+            {
+                Content = $"{row.Time}    {row.Text}   ↘", ToolTip = "Show supporting event",
+                Background = Brushes.Transparent, Foreground = Brushes.White, Padding = new Thickness(0, 4, 0, 4),
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            link.Click += (_, _) => { Samples.SelectedItem = row; Samples.ScrollIntoView(row); };
+            Facts.Children.Add(link);
+        }
+    }
+}

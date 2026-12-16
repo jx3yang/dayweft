@@ -1,0 +1,159 @@
+<Window x:Class="Dayweft.MainWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Dayweft" Width="640" Height="740" MinWidth="570" MinHeight="670"
+ Background="#F7F8F5" Foreground="#183932" FontFamily="Segoe UI" FontSize="14"
+ WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#E6EDE8"/>
+   <Setter Property="Foreground" Value="#143D34"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Padding" Value="14,9"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".65"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="RadioButton">
+   <Setter Property="Foreground" Value="#49615C"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border x:Name="pill" Padding="10,10" Background="Transparent" CornerRadius="8">
+       <ContentPresenter HorizontalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="pill" Property="Background" Value="#F4F8F5"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="pill" Property="Background" Value="White"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="#08674F"/>
+       </Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="ComboBox"><Setter Property="Padding" Value="10,6"/><Setter Property="MinWidth" Value="160"/></Style>
+  <Style TargetType="ListBox">
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <DataTemplate x:Key="LiveRow">
+   <Border BorderBrush="#E2E8E5" BorderThickness="0,0,0,1" Padding="8,11" ToolTip="{Binding Id}">
+    <DockPanel>
+     <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Foreground="#506960"/>
+     <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+    </DockPanel>
+   </Border>
+  </DataTemplate>
+ </Window.Resources>
+ <DockPanel Margin="25,20">
+  <StackPanel DockPanel.Dock="Top">
+   <DockPanel Margin="0,0,0,18">
+    <Button x:Name="PauseButton" DockPanel.Dock="Right" Content="Pause" Click="Pause" Visibility="Collapsed"/>
+    <TextBlock x:Name="Status" DockPanel.Dock="Right" Text="●  Paused" VerticalAlignment="Center" Margin="14,0" FontWeight="SemiBold"/>
+    <StackPanel Orientation="Horizontal">
+     <Border CornerRadius="9" Width="37" Height="37" Background="#12614E">
+      <Path Stroke="White" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+            Data="M 3 8 L 8 3 L 8 19 L 19 8 L 19 19 M 3 14 L 14 3 M 14 19 L 24 9"
+            HorizontalAlignment="Center" VerticalAlignment="Center" Stretch="Uniform" Width="24" Height="23"/>
+     </Border>
+     <TextBlock Text="Dayweft" Margin="10,0" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    </StackPanel>
+   </DockPanel>
+   <Border Background="#E7EDE9" CornerRadius="10" Padding="4">
+    <UniformGrid Rows="1">
+     <RadioButton x:Name="DemoTab" Content="Synthetic demo" IsChecked="True" Checked="Navigate"/>
+     <RadioButton x:Name="ActivityTab" Content="My activity" Checked="Navigate"/>
+     <RadioButton x:Name="RecallTab" Content="Recall" Checked="Navigate"/>
+    </UniformGrid>
+   </Border>
+   <TextBlock x:Name="Error" Foreground="#AA3526" FontWeight="SemiBold" Margin="0,10,0,0"/>
+  </StackPanel>
+  <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+   <Button Content="Quit Dayweft" DockPanel.Dock="Right" Click="Quit"/>
+   <TextBlock Foreground="#536862" FontSize="12" VerticalAlignment="Center" Text="Local only   /   Minimize to tray   /   Close to quit"/>
+  </DockPanel>
+  <Grid>
+   <DockPanel x:Name="Demo">
+    <StackPanel DockPanel.Dock="Top">
+     <DockPanel Margin="0,8,0,14">
+      <ComboBox DockPanel.Dock="Right" x:Name="Scenario" SelectedIndex="0" SelectionChanged="ChangeDemo">
+       <ComboBoxItem>Single project</ComboBoxItem><ComboBoxItem>Project switch</ComboBoxItem>
+      </ComboBox>
+      <TextBlock x:Name="Day" Foreground="#536862" VerticalAlignment="Center"/>
+     </DockPanel>
+     <Border CornerRadius="14" Background="#16483D" Padding="20,16" TextElement.Foreground="White">
+      <StackPanel>
+       <TextBlock x:Name="Question" FontSize="21" FontWeight="SemiBold"/>
+       <TextBlock x:Name="Project" Foreground="#A5E1C6" FontWeight="Bold" Margin="0,8"/>
+       <StackPanel x:Name="Facts"/>
+       <TextBlock Text="Test results are unknown." FontSize="13" Foreground="#D1EBE0" Margin="0,8,0,0"/>
+      </StackPanel>
+     </Border>
+     <DockPanel Margin="0,12">
+      <Button DockPanel.Dock="Right" Content="Reset" Click="Reset"/>
+      <Button DockPanel.Dock="Right" x:Name="HideButton" Content="Hide selected" Click="HideSample" Margin="0,0,8,0"/>
+      <TextBlock Text="Sample timeline" FontWeight="SemiBold" VerticalAlignment="Center" FontSize="16"/>
+     </DockPanel>
+    </StackPanel>
+    <ListBox x:Name="Samples" SelectionChanged="SelectSample" AutomationProperties.Name="Synthetic observations">
+     <ListBox.ItemTemplate>
+      <DataTemplate>
+       <Border BorderBrush="#DEE6E1" BorderThickness="0,0,0,1" Padding="6,10">
+        <DockPanel>
+         <TextBlock Text="{Binding Time}" Width="95" Foreground="#506960"/>
+         <TextBlock Text="{Binding Project}" Width="76" FontWeight="SemiBold"/>
+         <TextBlock Text="{Binding Text}"/>
+        </DockPanel>
+       </Border>
+      </DataTemplate>
+     </ListBox.ItemTemplate>
+    </ListBox>
+   </DockPanel>
+   <DockPanel x:Name="Live" Visibility="Collapsed">
+    <StackPanel DockPanel.Dock="Top">
+     <StackPanel x:Name="Consent">
+      <TextBlock Text="Activity on this PC" FontWeight="SemiBold" FontSize="22" Margin="0,10"/>
+      <TextBlock Text="Save category changes, timestamps and random IDs for up to seven days. No titles, keystrokes, commands or paths. An end marker can mean idle time or leaving a selected app." Foreground="#51645E"/>
+      <DockPanel Margin="0,15">
+       <Button DockPanel.Dock="Right" Background="#14634E" Foreground="White" x:Name="StartButton" Content="Start recording" Click="Start"/>
+       <CheckBox x:Name="Editors" Content="Editors" VerticalAlignment="Center" Margin="0,0,18,0" Click="SettingsChanged"/>
+       <CheckBox x:Name="Terminals" Content="Terminals" VerticalAlignment="Center" Click="SettingsChanged"/>
+      </DockPanel>
+     </StackPanel>
+     <ComboBox x:Name="Filter" SelectedIndex="0" Margin="0,12" SelectionChanged="ShowFilter" AutomationProperties.Name="Recall filter">
+      <ComboBoxItem>Recent starts</ComboBoxItem><ComboBoxItem>Starts today</ComboBoxItem><ComboBoxItem>Starts yesterday</ComboBoxItem>
+      <ComboBoxItem>Editor starts</ComboBoxItem><ComboBoxItem>Terminal starts</ComboBoxItem>
+     </ComboBox>
+     <Border Background="#DDEFE6" Padding="15" CornerRadius="10" Margin="0,0,0,8">
+      <TextBlock x:Name="Recap" FontWeight="SemiBold" FontSize="15"/>
+     </Border>
+    </StackPanel>
+    <StackPanel x:Name="Deletion" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+     <Button Content="Forget last 15 minutes" Click="Forget"/>
+     <Button Content="Erase all activity" Margin="10,0,0,0" Foreground="#942D21" Background="#F6E9E5" Click="Erase"/>
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" x:Name="Details" Margin="0,8" FontSize="12" Foreground="#536862"/>
+    <ListBox x:Name="History" ItemTemplate="{StaticResource LiveRow}" SelectionChanged="Inspect" AutomationProperties.Name="Recorded observations"/>
+   </DockPanel>
+  </Grid>
+ </DockPanel>
+</Window>

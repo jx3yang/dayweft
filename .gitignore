@@ -14,3 +14,9 @@ LocalData/
 
 # Local Codex session launcher
 /resume-session.sh
+
+# Windows builds
+Windows/**/bin/
+Windows/**/obj/
+.vs/
+*.user

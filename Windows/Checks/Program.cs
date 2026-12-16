@@ -1,0 +1,116 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Dayweft;
+
+internal static class Program
+{
+    private static int assertions;
+    private static void Check(bool result, string label)
+    {
+        if (!result) throw new Exception(label);
+        Console.WriteLine($"OK {++assertions} · {label}");
+    }
+
+    private static void Reject<T>(Action action, string label) where T : Exception
+    {
+        try { action(); }
+        catch (T) { Check(true, label); return; }
+        throw new Exception("Expected rejection: " + label);
+    }
+
+    [STAThread]
+    public static void Main()
+    {
+        var demo = new Replay("resume");
+        Check(demo.Evidence.Select(e => e.Id).SequenceEqual(["e2", "e4"]), "grounded sample");
+        var other = new Replay("switching");
+        Check(other.Evidence.Single().Project == "Orbit" && other.Visible.Length == 5, "local midnight");
+        other.Hide(other.Evidence.Single());
+        Check(other.Evidence.Last().Project == "Atlas", "recompute after hide");
+        other.Reset();
+        Check(other.Evidence.Single().Id == "e4", "restore sample");
+        Check(Foreground.Classify("Code", 1) == Category.Editor, "VS Code");
+        Check(Foreground.Classify("WindowsTerminal", 1) == Category.Terminal, "Windows Terminal");
+        Check(Foreground.Classify("Code", 300000) == Category.End, "five-minute idle boundary");
+        Check(Foreground.Classify("synthetic-secret", 1) == Category.End, "unknown app excluded");
+
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(path);
+        try
+        {
+            using var store = new ProtectedHistory(path);
+            var now = new DateTimeOffset(2026, 12, 16, 12, 30, 0, TimeSpan.Zero);
+            var activity = new Activity(store);
+            activity.Sample(Category.Editor, now);
+            Check(!activity.Recording && activity.Rows.Length == 0, "cold start paused");
+            Reject<InvalidOperationException>(() => activity.Start(false, false, now), "empty consent");
+            activity.Start(true, false, now);
+            activity.Sample(Category.Terminal, now);
+            Check(activity.Rows.Length == 0, "excluded terminal");
+            activity.Sample(Category.Editor, now);
+            activity.Sample(Category.Editor, now);
+            activity.Pause(now.AddMinutes(1));
+            activity.Sample(Category.Editor, now.AddMinutes(2));
+            Check(activity.Rows.Length == 2 && activity.Rows.Last().Category == Category.End, "dedupe and pause");
+            var file = Path.Combine(path, "activity.v1");
+            var encrypted = File.ReadAllBytes(file);
+            var plaintext = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
+            using var doc = JsonDocument.Parse(plaintext);
+            Check(doc.RootElement[0].EnumerateObject().Select(p => p.Name).Order()
+                .SequenceEqual(["At", "Category", "Id"]), "closed disk vocabulary");
+            Check(store.Read().SequenceEqual(activity.Rows), "DPAPI round trip");
+            using var duplicate = new ProtectedHistory(path);
+            Reject<IOException>(() => duplicate.Read(), "second writer");
+            activity.Start(false, true, now.AddMinutes(30));
+            activity.Sample(Category.Terminal, now.AddMinutes(31));
+            activity.Pause(now.AddMinutes(32));
+            Check(activity.Recall(4, now.AddHours(1)).Length == 1, "only terminal starts");
+            activity.Forget(now.AddMinutes(17), now.AddMinutes(32));
+            var restored = new Activity(store);
+            restored.Load(now.AddHours(1));
+            Check(!restored.Recording && restored.Rows.Length == 2, "forget and restart");
+            restored.Prune(now.AddDays(8));
+            Check(store.Read().Length == 0, "retention");
+            var app = new Application();
+            var view = new MainWindow(store, desktop: false);
+            view.Measure(new Size(640, 740));
+            view.Arrange(new Rect(0, 0, 640, 740));
+            Check(view.Facts.Children.Count == 2, "WPF sample rendered");
+            view.Scenario.SelectedIndex = 1;
+            ((Button)view.Facts.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(view.Samples.SelectedItem is Sample { Id: "e4" }, "citation selects evidence");
+            view.HideButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(view.Project.Text == "Atlas", "WPF hide and recompute");
+            view.ActivityTab.IsChecked = true;
+            Check(!view.StartButton.IsEnabled, "UI requires opt-in");
+            view.RecallTab.IsChecked = true;
+            Check(view.History.Items.Count == 0, "no fixture leakage into Recall");
+            view.Close();
+            encrypted[^1] ^= 1;
+            File.WriteAllBytes(file, encrypted);
+            Reject<CryptographicException>(() => restored.Start(true, true, now), "corrupted store");
+            Check(!restored.Recording && encrypted.SequenceEqual(File.ReadAllBytes(file)), "fail closed");
+        }
+        finally { Directory.Delete(path, recursive: true); }
+        using var fail = new BrokenHistory();
+        var journal = new Activity(fail);
+        journal.Start(true, true, DateTimeOffset.UtcNow);
+        fail.Fail = true;
+        Reject<IOException>(() => journal.Sample(Category.Editor, DateTimeOffset.UtcNow), "failed write");
+        Check(!journal.Recording && journal.Rows.Length == 0, "revoke after write failure");
+        Console.WriteLine($"{assertions} checks passed");
+    }
+
+    private sealed class BrokenHistory : IHistory, IDisposable
+    {
+        public bool Fail;
+        public Observation[] Read() => [];
+        public void Write(Observation[] rows) { if (Fail) throw new IOException(); }
+        public void Dispose() { }
+    }
+}
