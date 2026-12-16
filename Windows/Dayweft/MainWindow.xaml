@@ -138,8 +138,8 @@
      <StackPanel x:Name="Consent">
       <TextBlock Text="Activity on this PC" FontWeight="SemiBold" FontSize="22" Margin="0,10"/>
       <TextBlock Text="Choose what to remember for up to seven days. Search in Memory. No titles, field contents, keystrokes, images or audio." Foreground="#51645E"/>
-      <CheckBox x:Name="ContextConsent" Content="Focused controls in supported editors, Office, Explorer and players" Margin="0,10,0,6" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
-      <CheckBox x:Name="MediaConsent" Content="Playback state in supported players, including background playback" Margin="0,0,0,8" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+      <CheckBox x:Name="ContextConsent" Content="Focus and text change signals in editors, Office, Explorer and players" Margin="0,10,0,6" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
+      <CheckBox x:Name="MediaConsent" Content="Playback state in supported players, including background playback" ToolTip="Current Windows media session only. Supports selected Spotify, VLC and Windows player IDs." Margin="0,0,0,8" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
       <TextBlock x:Name="ProjectConsent" Foreground="#14634E" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <DockPanel Margin="0,10">
        <Button DockPanel.Dock="Right" Background="#14634E" Foreground="White" x:Name="StartButton" Content="Start recording" Click="Start"/>

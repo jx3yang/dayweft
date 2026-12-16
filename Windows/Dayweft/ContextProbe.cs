@@ -8,9 +8,9 @@ namespace Dayweft;
 
 // Closed pairs also validated on disk. Playback states belong to the separately
 // permissioned media source and can never be derived from a focused control.
-internal sealed record ContextFact(string App, string Role)
+internal sealed record ContextFact(string App, string Role, bool TextChanged = false)
 {
-    internal bool Valid => App switch
+    internal bool Valid => (!TextChanged || Role is "Text field" or "Document") && App switch
     {
         "Editor" or "Word processor" or "Presentation" =>
             Role is "Document" or "Text field" or "Tree" or "List" or "Button",
@@ -21,7 +21,8 @@ internal sealed record ContextFact(string App, string Role)
     };
 
     internal bool IsPlayback => App == "Media player" && Role is "Playing" or "Paused";
-    internal string Summary => IsPlayback ? $"{App} · {Role}" : $"{App} · {Role} focused";
+    internal string Summary => IsPlayback ? $"{App} · {Role}" : $"{App} · {Role} focused" +
+        (TextChanged ? " · Text changed" : "");
 }
 
 internal sealed class ContextProbe(TestProfile? profile) : IDisposable
@@ -31,7 +32,7 @@ internal sealed class ContextProbe(TestProfile? profile) : IDisposable
     private static int busy;
     private volatile bool disposed;
 
-    internal Task<ContextFact?> ReadAsync() => ReadAsync(Sample, TimeSpan.FromMilliseconds(1200));
+    internal Task<ContextFact?> ReadAsync() => ReadAsync(Sample, TimeSpan.FromMilliseconds(2250));
 
     internal async Task<ContextFact?> ReadAsync(Func<Func<bool>, ContextFact?> sample, TimeSpan timeout)
     {
@@ -63,9 +64,8 @@ internal sealed class ContextProbe(TestProfile? profile) : IDisposable
         var before = Foreground.ContextWindow(profile);
         if (before == null || !active()) return null;
         var (_, pid, app) = before.Value;
-        // Restrict UIA to the focused element. A cache-only snapshot avoids
-        // retaining a live element or querying additional properties later.
-        var request = new CacheRequest { TreeScope = TreeScope.Element, AutomationElementMode = AutomationElementMode.None };
+        // Only hold the element on the sampling worker. No child enumeration.
+        var request = new CacheRequest { TreeScope = TreeScope.Element };
         request.Add(AutomationElement.ProcessIdProperty);
         request.Add(AutomationElement.IsPasswordProperty);
         request.Add(AutomationElement.ControlTypeProperty);
@@ -75,11 +75,33 @@ internal sealed class ContextProbe(TestProfile? profile) : IDisposable
             var element = AutomationElement.FocusedElement;
             if (element == null || !active()) return null;
             // Suppress UIA defaults. A missing IsPassword must not become false.
-            var fact = Classify(app, pid,
-                element.GetCachedPropertyValue(AutomationElement.ProcessIdProperty, true),
-                element.GetCachedPropertyValue(AutomationElement.IsPasswordProperty, true),
-                element.GetCachedPropertyValue(AutomationElement.ControlTypeProperty, true));
-            return fact != null && active() && Foreground.ContextWindow(profile) == before ? fact : null;
+            ContextFact? Inspect(AutomationElement item) => Classify(app, pid,
+                item.GetCachedPropertyValue(AutomationElement.ProcessIdProperty, true),
+                item.GetCachedPropertyValue(AutomationElement.IsPasswordProperty, true),
+                item.GetCachedPropertyValue(AutomationElement.ControlTypeProperty, true));
+            var fact = Inspect(element);
+            if (fact == null || !active() || Foreground.ContextWindow(profile) != before) return null;
+            if (fact.Role is not ("Document" or "Text field")) return fact;
+
+            // This event has no text payload. Keep one bit for this sample.
+            // Never use ValuePattern, TextPattern ranges or property-change events.
+            int changed = 0;
+            AutomationEventHandler handler = (_, _) => Interlocked.Exchange(ref changed, 1);
+            Automation.AddAutomationEventHandler(TextPattern.TextChangedEvent, element, TreeScope.Element, handler);
+            try
+            {
+                var start = Stopwatch.GetTimestamp();
+                while (active() && Volatile.Read(ref changed) == 0 &&
+                    Stopwatch.GetElapsedTime(start) < TimeSpan.FromMilliseconds(950))
+                    Thread.Sleep(40);
+            }
+            finally { Automation.RemoveAutomationEventHandler(TextPattern.TextChangedEvent, element, handler); }
+
+            if (!active() || Foreground.ContextWindow(profile) != before) return null;
+            var final = AutomationElement.FocusedElement;
+            if (final == null || Inspect(final) != fact || !Automation.Compare(element, final) ||
+                !active() || Foreground.ContextWindow(profile) != before) return null;
+            return fact with { TextChanged = Volatile.Read(ref changed) != 0 };
         }
     }
 

@@ -32,7 +32,8 @@ internal static class Memory
             if (token.Length == 0) continue;
             yield return token switch
             {
-                "music" or "playback" => "media",
+                "playback" => "media",
+                "editing" or "edits" => "edited",
                 "tests" => "test",
                 "documents" => "document",
                 "files" => "file",
@@ -63,6 +64,8 @@ internal static class Memory
         if (today && yesterday) return [];
         var day = now.LocalDateTime.Date.AddDays(yesterday ? -1 : 0);
         words.RemoveWhere(Filler);
+        // A text field and a nearby file change cannot establish a text edit.
+        if (words.Contains("text") && words.Contains("changed")) words.Add("edited");
         var matches = new List<MemoryWindow>();
         var group = new List<Observation>();
         ProjectFact? project = null;
@@ -77,7 +80,9 @@ internal static class Memory
             {
                 foreach (var row in group)
                 {
-                    var hits = Words(row.Label).Where(words.Contains).Distinct().ToArray();
+                    var terms = Words(row.Label);
+                    if (row.Context?.TextChanged == true) terms = terms.Append("edited");
+                    var hits = terms.Where(words.Contains).Distinct().ToArray();
                     if (hits.Length == 0) continue;
                     remaining.ExceptWith(hits);
                     relevant.Add((row, hits.Length));

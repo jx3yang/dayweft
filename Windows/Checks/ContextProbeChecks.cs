@@ -30,6 +30,9 @@ internal static class ContextProbeChecks
         Check(ContextProbe.Classify("Editor", 42, 42, false, ControlType.Slider) == null, "unsupported pair");
         Check(ContextProbe.Classify("Media player", 42, 42, false, ControlType.Button)?.IsPlayback == false,
             "media button focus does not imply playback");
+        Check(new ContextFact("Word processor", "Document", true).Valid, "document notification");
+        Check(!new ContextFact("Editor", "Tree", true).Valid &&
+            !new ContextFact("Media player", "Playing", true).Valid, "impossible change fields");
         Check(!new ContextFact("Editor", "Playing").Valid, "invalid playback source");
         Check(!new ContextFact("synthetic-private", "Document").Valid, "unapproved app");
         Check(!new ContextFact("Editor", "synthetic-private").Valid, "unapproved role");

@@ -57,6 +57,15 @@ internal sealed class EditorWindow : IDisposable
 
     internal bool InFront => GetForegroundWindow() == handle && focusedControl.Dispatcher.Invoke(() => focusedControl.IsKeyboardFocused);
 
+    internal void SimulateEdits() => focusedControl.Dispatcher.Invoke(() =>
+    {
+        var input = (TextBox)focusedControl;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        timer.Tick += (_, _) => input.AppendText("x");
+        window.Closed += (_, _) => timer.Stop();
+        timer.Start();
+    });
+
     public void Dispose()
     {
         window.Dispatcher.InvokeAsync(window.Close);

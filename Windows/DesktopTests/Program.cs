@@ -228,6 +228,10 @@ internal sealed class Program
             Check("Synthetic editor in foreground", () => editor.InFront);
             Check("Foreground text field observed", () => editor.InFront &&
                 Text("MemorySummary").Contains("Editor · Text field focused"), 20);
+            Check("Focus alone does not imply text changes", () => !Text("MemorySummary").Contains("Text changed"));
+            editor.SimulateEdits();
+            Check("Change notification observed without field value", () => editor.InFront &&
+                Text("MemorySummary").Contains("Text changed"), 20);
             Click("PauseButton");
             Check("Paused after recording", () => Text("Status").Contains("Paused"));
         }

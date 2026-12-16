@@ -185,8 +185,8 @@ internal sealed class Activity(IHistory store)
         if (!focusAllowed) focus = null;
         if (!mediaAllowed) media = null;
         if (Rows.LastOrDefault()?.At > now ||
-            focus != null && (!focus.Valid || focus.Role is "Playing" or "Paused") ||
-            media != null && (!media.Valid || media.Role is not ("Playing" or "Paused")))
+            focus != null && (!focus.Valid || focus.IsPlayback) ||
+            media != null && (!media.Valid || !media.IsPlayback))
             throw new InvalidDataException();
         List<Observation> batch = [];
         if (focus != null && (focus != lastFocus || now - focusAt >= TimeSpan.FromMinutes(5)))

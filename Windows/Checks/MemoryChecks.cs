@@ -36,6 +36,11 @@ internal static class MemoryChecks
         Check(Memory.Find([editor, change, revision], "Atlas editor test", now).Single().Summary.Contains("test file"),
             "prefer the specific evidence over a newer alias match");
         Check(Search("Where did I leave off?").Length == 2, "recent activity");
+        Check(Search("text changed").Length == 0 && Search("editing").Length == 0,
+            "nearby file changes cannot establish a field change");
+        var edited = editor with { Context = new("Editor", "Text field", true) };
+        Check(Memory.Find([edited], "When was I editing today?", now).Single().Summary.Contains("Text changed"),
+            "observed text change");
         Check(Search("grid yesterday").Single().Evidence.Single() == ledger[0], "local yesterday");
         Check(Search("grid today").Length == 0 && Search("today yesterday").Length == 0, "day exclusion");
         Check(Search("Did my tests pass?").Length == 0 && Search("committed").Length == 0 &&
@@ -50,7 +55,7 @@ internal static class MemoryChecks
         Check(Memory.Find([App(-31, Category.Terminal), App(-21, Category.Editor),
             App(-11, Category.Editor), App(-1, Category.Editor), Project(0, test)], "", now).Length == 2, "window limit");
         Check(Memory.Find([App(-721, Category.Terminal), App(-719, Category.Editor)], "", now).Length == 2, "local midnight");
-        Check(Memory.Find([Role(-1, "Media player", "Playing")], "music playing", now).Length == 1 &&
+        Check(Memory.Find([Role(-1, "Media player", "Playing")], "playback playing", now).Length == 1 &&
             Memory.Find([Role(-1, "Media player", "Paused")], "media playing", now).Length == 0, "playback state");
         Console.WriteLine("PASS local memory search, grouping, deletion and abstention");
     }
