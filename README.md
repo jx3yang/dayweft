@@ -2,7 +2,7 @@
 
 Pick up where you left off, with a link from every fact to the observation behind it.
 
-**Offline prototype** · The SwiftUI menu bar app and CLI replay two bundled, synthetic days. They use a deterministic stand-in for a model. They never observe your Mac, read your projects, request permissions or contact a server.
+**Local macOS prototype** · Start with two synthetic days or opt into a private timeline of editor and terminal activity. The app launches paused and has no network client. Resume uses a deterministic model substitute on synthetic data. Live activity has its own observation-based recap.
 
 ## Try it
 
@@ -12,7 +12,15 @@ Use Swift 5.9 or later from the package root. On macOS 13 or later, launch the m
 swift run Dayweft
 ```
 
-Select **Project switch**. A Go file changed in Orbit at 11:58 PM. Click that fact to highlight its source in the timeline. Use the minus button on that row to hide it. The answer switches to Atlas, the last remaining project with evidence. **Reset demo** restores the sample. Switching scenarios also resets the demo. Nothing is written to an activity database.
+### My activity
+
+Open **My activity**, select Editors or Terminals, then choose **Start recording**. Keychain may ask for access. The menu bar icon changes while recording. Switch to a supported app, return to Dayweft, and inspect the timestamped rows. Pause before changing categories or deleting history. Restarting always clears consent.
+
+Only a category, timestamp and random ID are saved. The observer recognizes Xcode, VS Code, Cursor, Terminal and iTerm2. It discards app identifiers and ignores titles, commands, paths and browser content. An end marker can mean an app switch, idle time or interrupted coverage. See [signal limitations](docs/SYSTEM.md) and [storage and deletion](docs/PRIVACY.md).
+
+### Synthetic demo
+
+Select **Project switch**. A Go file changed in Orbit at 11:58 PM. Click that fact to highlight its source in the timeline. Use the minus button on that row to hide it. The answer switches to Atlas, the last remaining project with evidence. **Reset demo** restores the sample. Switching scenarios also resets the demo. Demo actions do not change the live timeline. Switching views does not pause an active recording.
 
 Run the same example on Linux or macOS from a terminal.
 

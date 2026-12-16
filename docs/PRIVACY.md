@@ -10,7 +10,15 @@ Dayweft should help its owner remember work while minimizing exposure to sensiti
 | Git, selected projects | Verified change category and counts | Messages, authors, remotes, raw diffs |
 | Browser, optional | Approved site and resource category | Private or uncertain windows, raw URLs, queries, titles, page content |
 
-## Defaults
+## Implemented live storage
+
+The app opens history when you enter My activity. Only an explicit Start begins observation. The live schema accepts an ID, timestamp, and editor, terminal or idle category. The UI rebuilds the recap from the remaining rows after deletion. Synthetic fixtures stay separate.
+
+A bounded snapshot at `~/Library/Application Support/Dayweft/activity.v1` uses AES-GCM with a login Keychain key. The directory is mode 0700 and the published file is 0600. Each write replaces the sealed file atomically. Storage, clock or authentication errors stop the observer. Use one instance at a time. The app keeps the newest 4,096 events within seven days, pruning on load, writes and a five-minute timer after the first load. Expired rows can remain on disk while closed until history is opened again.
+
+Pause invalidates prior callbacks. Forget removes rows at or after the cutoff. Erase all writes an encrypted empty history and retains the key. These controls do not remove backups, filesystem snapshots or external copies. A missing key prevents reading and editing existing history.
+
+## Design constraints for future sources
 
 - Begin paused. No network inference, screenshots, audio, shell history or input monitoring. No Full Disk Access requirement.
 - Enforce exclusions before requesting optional attributes. Drop ambiguous or unsupported contexts. Never use a password detector as permission to read text.
