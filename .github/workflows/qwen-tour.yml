@@ -1,0 +1,71 @@
+name: Qwen walkthrough
+on:
+  workflow_run:
+    workflows: ['Windows Qwen']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Dayweft-Qwen-benchmark
+          path: evidence
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Render only the tested synthetic examples
+        run: |
+          if ! command -v convert >/dev/null || [[ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core
+          fi
+          ./Scripts/render-demo.sh evidence/desktop-proof qwen.gif qwen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Qwen-tour
+          path: qwen.gif
+          if-no-files-found: error
+  publish:
+    needs: render
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Qwen-tour
+      - name: Update only the Qwen GIF if the tested code is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tip=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          if [[ "$tip" != "$TESTED" ]]; then
+            # The normal tour and documentation can land while the model builds.
+            gh api "$repo/compare/$TESTED...$tip" > comparison.json
+            if ! jq -e '.status == "ahead" and (.files|length < 300) and
+                all(.files[]; (.filename | test("^(Windows/|Prompts/|Scripts/[^/]*qwen|[.]github/workflows/qwen[.]yml)") | not))' comparison.json >/dev/null; then
+              echo "A newer build owns the preview."
+              exit 0
+            fi
+          fi
+          existing=$(gh api "$repo/contents/docs?ref=$tip" --jq '.[] | select(.name=="qwen.gif") | .sha')
+          if [[ "$existing" == "$(git hash-object qwen.gif)" ]]; then exit 0; fi
+          query='mutation($input: CreateCommitOnBranchInput!) {createCommitOnBranch(input: $input) { commit { url } }}'
+          base64 -w0 qwen.gif | jq -Rs --arg query "$query" --arg repo "$GITHUB_REPOSITORY" --arg sha "$tip" '
+            {query: $query, variables: {input: {
+              branch: {repositoryNameWithOwner: $repo, branchName: "main"},
+              expectedHeadOid: $sha, message: {headline: "Refresh Qwen walkthrough"},
+              fileChanges: {additions: [{path: "docs/qwen.gif", contents: .}]}
+            }}}' | gh api graphql --input - --jq .data.createCommitOnBranch.commit.url

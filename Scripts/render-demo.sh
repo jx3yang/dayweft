@@ -9,7 +9,17 @@ render=convert
 if command -v magick >/dev/null; then render=magick; fi
 font=/usr/share/fonts/truetype/dejavu/DejaVuSans
 heading=("Where did I" "leave off?")
-if [[ ${3:-} == vision ]]; then
+if [[ ${3:-} == qwen ]]; then
+    heading=("What does" "Qwen see?")
+    titles=("Describe a build log" "Check a flight search" "Skip a private field")
+    notes=("Compare the preset
+OCR topic with Qwen’s
+sentence below it." "The model describes
+the visible details. It
+can make mistakes." "A password label
+stops this request
+before Qwen runs.")
+elif [[ ${3:-} == vision ]]; then
     heading=("How does" "vision work?")
     titles=("Start with pixels" "Read words locally" "Suggest a topic" "Block sensitive text" "Try another image" "Review in Save" "Search Memory")
     notes=("This image never says
@@ -66,7 +76,11 @@ frame() {
     frames+=(-delay "$delay" "$file")
 }
 
-if [[ ${3:-} == vision ]]; then
+if [[ ${3:-} == qwen ]]; then
+    frame qwen-build    0 520
+    frame qwen-flights  1 520
+    frame qwen-blocked  2 440
+elif [[ ${3:-} == vision ]]; then
     frame vision-input    0 310
     frame vision-matches  1 360
     frame vision-build    2 370

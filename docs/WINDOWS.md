@@ -167,6 +167,9 @@ The test profile triggers the window review directly on the isolated helper. The
 
 ## README walkthrough
 
+The [chart experiment](../Evals/Vision/README.md) has a dedicated script that reruns inference and checks its wording before updating the GIF. The Windows Qwen workflow separately refreshes the in-app Qwen walkthrough from a successful benchmark when the tested code is current. Its frames show only built-in samples. To reproduce the walkthrough, extract **Dayweft-Qwen-benchmark** and run `./Scripts/render-demo.sh desktop-proof qwen.gif qwen`.
+
+
 Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds the main walkthrough and a separate vision GIF from isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
 
 The publish job commits the [main](dayweft.gif) and [vision](vision.gif) GIFs directly to `main` when the rendered file changes and the tested commit is still the branch tip. A failed test or missing frame leaves the previous tour in place. GIF-only pushes are excluded from the Windows workflow. Pull the latest `main` before pushing more changes if the bot has added a refresh commit.

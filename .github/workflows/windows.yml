@@ -3,7 +3,7 @@ run-name: Windows ${{ inputs.test_id || github.sha }}
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/dayweft.gif', 'docs/vision.gif']
+    paths-ignore: ['docs/dayweft.gif', 'docs/vision.gif', 'docs/qwen.gif']
   pull_request:
     paths: ['Scripts/render-demo.sh', 'Scripts/test-windows*', 'Windows/**', 'Prompts/vision-*.txt', 'Evals/**', '.github/workflows/windows.yml']
   workflow_dispatch:
