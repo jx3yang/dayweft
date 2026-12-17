@@ -20,6 +20,10 @@ Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No
 
 [Install the optional Windows pack](docs/WINDOWS.md#local-qwen-image-summaries), then open **Demo → Try vision → Summarize sample**. To try your own non-sensitive screenshot, choose **Save → Summarize PNG**. Dayweft screens the image with local OCR before Qwen3-VL-2B generates a short description. Check the result for mistakes. Summaries stay out of Memory.
 
+![Dayweft running Qwen locally on Windows. A build log and flight search get generated descriptions. A password label blocks the third request.](docs/qwen.gif)
+
+On a [hosted Windows CPU](https://github.com/jx3yang/dayweft/actions/runs/50174395617), the build log took 26.9 seconds and the flight search took 24.9 seconds, including OCR and starting the model. The flight summary repeated city names despite instructions to omit names. Only use images you are comfortable showing to the model.
+
 **Can it read the graph itself?** We gave the local model two charts with identical labels and reversed the line. It described the direction correctly in both. These are real [WSL CPU results](Evals/Vision/README.md) from the helper, using synthetic inputs.
 
 ![Two weekly traffic charts with the same labels. Qwen describes the first as increasing and the second as decreasing.](docs/vision-charts.gif)
