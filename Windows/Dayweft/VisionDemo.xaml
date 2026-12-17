@@ -15,18 +15,23 @@
     <Button x:Name="FlightSample" Tag="2" Content="Flights" Click="Choose" Margin="4,0" Padding="3,8"/>
     <Button x:Name="VagueSample" Tag="3" Content="Too vague" Click="Choose" Margin="4,0,0,0" Padding="3,8"/>
    </UniformGrid>
-   <Border Background="White" BorderBrush="#CBDAD4" BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,11">
-    <Image x:Name="SampleImage" Stretch="Uniform" MaxHeight="175" AutomationProperties.Name="Synthetic input image"/>
+   <Border Background="White" BorderBrush="#CBDAD4" BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,6">
+    <Image x:Name="SampleImage" Stretch="Uniform" MaxHeight="136" AutomationProperties.Name="Synthetic input image"/>
    </Border>
+   <UniformGrid x:Name="Stages" Rows="1" Margin="0,0,0,6">
+    <Button x:Name="InputStage" Content="1   Input image" Click="ShowStage" Padding="3,5"/>
+    <Button x:Name="MatchStage" Content="2   OCR matches" Click="ShowStage" Padding="3,5"/>
+    <Button x:Name="TopicStage" Content="3   Topic" Click="ShowStage" Padding="3,5"/>
+   </UniformGrid>
    <Border Background="#16483D" CornerRadius="10" Padding="16,12">
     <StackPanel>
-     <TextBlock Text="LOCAL RESULT" FontSize="11" FontWeight="Bold" Foreground="#ACE6CA"/>
+     <TextBlock x:Name="VisionEvidence" Text="LOCAL OCR" FontSize="13" TextWrapping="Wrap" FontWeight="Bold" Foreground="#ACE6CA"/>
      <TextBlock x:Name="VisionResult" TextWrapping="Wrap" FontSize="21" FontWeight="SemiBold" Foreground="White" Margin="0,2,0,3"/>
      <TextBlock x:Name="VisionLimits" Foreground="#EDF7F0" TextWrapping="Wrap"/>
     </StackPanel>
    </Border>
    <TextBlock Margin="0,10,0,0" Foreground="#49615C" TextWrapping="Wrap"
-              Text="Demo only. These examples never enter Memory. In Save, you decide whether to keep a suggested topic."/>
+              Text="Demo samples stay out of Memory. In Save, you approve each topic."/>
   </StackPanel>
  </ScrollViewer>
 </UserControl>

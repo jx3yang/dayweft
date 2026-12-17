@@ -13,8 +13,8 @@ public partial class VisionDemo : UserControl
     internal event Action? Closed;
     private static readonly string[][] Samples =
     [
-        ["GitHub Actions", "Workflow jobs", "Runner build artifacts"],
-        ["GitHub Actions", "Workflow jobs", "Runner build artifacts", "Password"],
+        ["GitHub", "Workflow jobs", "Runner build artifacts"],
+        ["GitHub", "Workflow jobs", "Runner build artifacts", "Password"],
         ["Round trip flights", "Departure   Seattle", "Arrival   Boston", "One layover"],
         ["Project update", "Weekly overview", "Open items"]
     ];
@@ -26,7 +26,7 @@ public partial class VisionDemo : UserControl
         Analyze(int.Parse((string)((Button)sender).Tag, CultureInfo.InvariantCulture));
 
     // Render an actual bitmap. Only PNG bytes enter the same reader used by Save.
-    internal static BitmapSource RenderSample(int index)
+    internal static BitmapSource RenderSample(int index, string[]? matches = null)
     {
         var visual = new DrawingVisual();
         using (var canvas = visual.RenderOpen())
@@ -38,13 +38,38 @@ public partial class VisionDemo : UserControl
                 var typeface = new Typeface(i == 0 ? "Segoe UI Semibold" : "Segoe UI");
                 var text = new FormattedText(lines[i], CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                     typeface, i == 0 ? 52 : 42, Brushes.Black, 1.0);
-                canvas.DrawText(text, new Point(32, 12 + i * 77));
+                var origin = new Point(32, 12 + i * 77);
+                // Annotate a second rendering of the fixture, never the OCR input.
+                foreach (var term in matches ?? [])
+                {
+                    int start = lines[i].IndexOf(term, StringComparison.OrdinalIgnoreCase);
+                    if (start >= 0)
+                        canvas.DrawGeometry(Brushes.Khaki, null, text.BuildHighlightGeometry(origin, start, term.Length));
+                }
+                canvas.DrawText(text, origin);
             }
         }
         var bitmap = new RenderTargetBitmap(1040, 328, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);
         bitmap.Freeze();
         return bitmap;
+    }
+
+    private BitmapSource? input, highlighted;
+    private string evidence = "", topic = "", limits = "";
+
+    private void ShowStage(object sender, RoutedEventArgs e) => Display((Button)sender);
+
+    private void Display(Button stage)
+    {
+        foreach (Button button in Stages.Children)
+            button.Background = button == stage ? Brushes.PaleGreen : Brushes.White;
+        SampleImage.Source = stage == InputStage ? input : highlighted;
+        VisionEvidence.Text = stage == InputStage ? "SYNTHETIC PNG" : evidence;
+        VisionResult.Text = stage == InputStage ? "Start with pixels" :
+            stage == MatchStage ? "Match recognized text" : topic;
+        VisionLimits.Text = stage == InputStage ? "The local reader receives only the image. It reads English text with Tesseract." :
+            stage == MatchStage ? "Highlights show matching words from the topic rules. The full transcript stays out of Memory." : limits;
     }
 
     private async void Analyze(int index)
@@ -56,27 +81,33 @@ public partial class VisionDemo : UserControl
             option.Background = selected ? new SolidColorBrush(Color.FromRgb(20, 99, 78)) : Brushes.White;
             option.Foreground = selected ? Brushes.White : Foreground;
         }
-        Choices.IsEnabled = false;
+        Choices.IsEnabled = Stages.IsEnabled = false;
+        VisionEvidence.Text = "LOCAL OCR";
         VisionResult.Text = "Reading the image…";
         VisionLimits.Text = "";
         try
         {
             var image = RenderSample(index);
-            SampleImage.Source = image;
+            SampleImage.Source = input = image;
             using var bytes = new MemoryStream();
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(image));
             encoder.Save(bytes);
-            var result = await VisualReader.ReadAsync(bytes.ToArray());
-            VisionResult.Text = result == null ? "No safe topic recognized" : result.Topic;
-            VisionLimits.Text = (result?.Topic, index) switch
+            string[] matches = [];
+            var result = await VisualReader.ReadAsync(bytes.ToArray(), terms => matches = terms);
+            highlighted = matches.Length == 0 ? image : RenderSample(index, matches);
+            evidence = matches.Length == 0 ? "No matches to display" : "OCR  ·  " + string.Join("  ·  ", matches);
+            topic = result == null ? "No safe topic recognized" : result.Topic;
+            limits = (result?.Topic, index) switch
             {
-                ("GitHub Actions", 0) => "Workflow and runner terms support this topic. The image says nothing about whether the build passed.",
+                ("GitHub Actions", 0) => "GitHub and workflow identify the topic. We cannot tell whether the build passed.",
                 ("Trip planning", 2) => "Departure, arrival and layover are travel cues. They cannot confirm a booking.",
                 (null, 1) => "The same build log now includes a password label. The filter can miss secrets, so use only non-sensitive images.",
                 (null, 3) => "Generic words give too little evidence to choose a topic.",
                 _ => "Recognition can vary. Review suggestions before trusting them."
             };
+            Display(TopicStage);
+            Stages.IsEnabled = true;
         }
         catch (Exception)
         {

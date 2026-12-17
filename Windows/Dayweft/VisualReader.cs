@@ -49,10 +49,10 @@ internal static class VisualReader
     });
 
     // The caller owns this buffer and must clear it after the task completes.
-    internal static Task<VisualFact?> ReadAsync(byte[] data) => Task.Run(() =>
+    internal static Task<VisualFact?> ReadAsync(byte[] data, Action<string[]>? showMatches = null) => Task.Run(() =>
     {
         if (!Slot.Wait(0)) return null;
-        try { return Read(data); }
+        try { return Read(data, showMatches); }
         finally { Slot.Release(); }
     });
 
@@ -78,7 +78,7 @@ internal static class VisualReader
     internal static bool ValidSize(int width, int height) =>
         width is >= 16 and <= 4096 && height is >= 16 and <= 4096 && width * height <= 12_000_000;
 
-    private static VisualFact? Read(byte[] data)
+    private static VisualFact? Read(byte[] data, Action<string[]>? showMatches = null)
     {
         if (data.Length is < 16 or > MaxBytes) return null;
         using var clean = new MemoryStream();
@@ -97,7 +97,7 @@ internal static class VisualReader
                 using var pixels = Pix.LoadFromMemory(clean.GetBuffer());
                 using var page = engine.Process(pixels, PageSegMode.SparseText);
                 string text = page.GetText();
-                return page.GetMeanConfidence() >= 0.45f ? VisualFact.Classify(text) : null;
+                return page.GetMeanConfidence() >= 0.45f ? VisualFact.Classify(text, showMatches) : null;
             }
             catch (Exception) { throw new NotSupportedException("Local image analysis is unavailable."); }
         }

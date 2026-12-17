@@ -54,7 +54,9 @@ Pause recording and open **Save**. Enter a note and optional next step, each up 
 
 ## Try the vision demo
 
-[Watch the six-frame walkthrough](vision.gif) or open **Demo → Try vision** in the Windows app. You can leave recording paused. No files, shortcuts or screen access are needed. The app draws each sample as an image and runs the same English OCR and topic classifier as **Save**.
+[Watch the vision walkthrough](vision.gif) or open **Demo → Try vision** in the Windows app. You can leave recording paused. No files, shortcuts or screen access are needed. The app draws each sample as an image and runs the same English OCR and topic classifier as **Save**.
+
+Select **Input image**, **OCR matches** and **Topic** to replay the explanation. Yellow highlights mark predefined terms matched in the recognized text. The app draws them on a copy of the sample after recognition. They show which terms contributed to the suggestion, without displaying the full OCR transcript.
 
 | Sample | Expected result | What to notice |
 | --- | --- | --- |

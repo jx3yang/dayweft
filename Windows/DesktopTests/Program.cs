@@ -160,8 +160,14 @@ internal sealed partial class Program
 
         Click("TryVision");
         Expect("GitHub Actions", "vision-build");
+        Check("Build evidence from OCR", () => Text("VisionEvidence").Contains("workflow"));
+        Click("InputStage");
+        Expect("Start with pixels", "vision-input");
+        Click("MatchStage");
+        Expect("Match recognized text", "vision-matches");
         Click("PrivateSample");
         Expect("No safe topic recognized", "vision-private");
+        Check("Blocked sample clears evidence", () => Text("VisionEvidence") == "No matches to display");
         Click("FlightSample");
         Expect("Trip planning", "vision-flights");
         Click("VagueSample");

@@ -16,9 +16,17 @@ Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No
 
 **Pick up where you left off.** While paused, open **Save** to write a checkpoint and an optional next step. Ask **Memory** `What should I do next?` after a restart. The latest 256 checkpoints survive the seven-day observation window. Choose **Today** or **Yesterday** for a recap with supporting observations.
 
-**Try vision without sharing a screen.** Open **Demo → Try vision** in Windows. Compare the same build log with and without a password label, then try a flight search and an ambiguous image. These examples run through local OCR and never enter Memory.
+### How vision works
+
+The sample image never says **GitHub Actions**. Dayweft reads the pixels locally, matches words like `GitHub`, `workflow` and `runner`, and suggests the topic. Add a `Password` label to the same image and it withholds the suggestion.
+
+![Vision demo showing the source image, matched words highlighted in yellow, the suggested topic, a blocked example and a confirmed label in Memory](docs/vision.gif)
+
+Open **Demo → Try vision** on Windows to step through **Input image → OCR matches → Topic**. These synthetic examples stay out of Memory. The last two frames show a separate window reviewed in **Save**.
 
 **Review one visual topic.** Choose a non-sensitive image or arm **Ctrl + Alt + F8** for one supported editor or Word window. Local English OCR suggests a preset topic such as GitHub Actions. Only a label you confirm enters history. The full image is processed in memory, so [read the limits before use](docs/WINDOWS.md#review-a-visual-topic).
+
+### More Windows features
 
 **No folder required.** In **My activity**, opt into focused controls and text change notifications or media playback state. Open **Memory** and try `editing today` or `spreadsheet grid yesterday`. Each result shows the timestamped observations behind it. The recorder skips password controls and never requests field values or media titles. [See coverage and limitations](docs/WINDOWS.md#remember-activity-without-choosing-a-folder).
 

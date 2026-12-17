@@ -10,20 +10,23 @@ if command -v magick >/dev/null; then render=magick; fi
 font=/usr/share/fonts/truetype/dejavu/DejaVuSans
 heading=("Where did I" "leave off?")
 if [[ ${3:-} == vision ]]; then
-    heading=("What can" "vision see?")
-    titles=("Recognize a topic" "Reject sensitive text" "Try a flight search" "Skip a vague image" "Review before saving" "Recall after restart")
-    notes=("The image supports
-a topic. No build
-outcome is inferred." "One added word blocks
-this sample. Filters
-can miss secrets." "Travel cues suggest
-a topic. A booking
-is still unknown." "Too little evidence
-means no suggestion." "In Save, review a
-separate window and
-approve its label." "Memory shows the
-approved label. Demo
-examples stay out.")
+    heading=("How does" "vision work?")
+    titles=("Start with pixels" "Read words locally" "Suggest a topic" "Block sensitive text" "Try another image" "Review in Save" "Search Memory")
+    notes=("This image never says
+‘GitHub Actions’. How
+can we infer it?" "Tesseract reads text.
+Yellow marks words
+the rules matched." "GitHub and workflow
+point to Actions. Did
+the build pass? Unclear." "Adding ‘Password’
+blocks this suggestion.
+Filters can miss secrets." "Flight details suggest
+trip planning. A booking
+is still unknown." "Demo stays private.
+Here we review a new
+window in Save." "After restart we find
+the approved label.
+No image or transcript.")
 else
     titles=("Choose what to save" "Search your memory" "Check the evidence" "Save a checkpoint" "Review a topic" "Pick up again" "Erase your history")
     notes=("Recording starts only
@@ -56,7 +59,7 @@ frame() {
         args+=(-fill "$ink" -pointsize 14 -annotate "+33+$y" "0$((i+1))"
                -pointsize 17 -annotate "+70+$y" "${titles[i]}")
     done
-    args+=(-font "$font.ttf" -pointsize 19 -fill white -annotate +30+593 "${notes[step]}"
+    args+=(-font "$font.ttf" -pointsize 19 -fill white -annotate +30+593 "${4:-${notes[step]}}"
            -fill '#A9C7BF' -pointsize 15 -annotate +30+689 'Synthetic activity')
     "$render" "${args[@]}" \( "$input" -resize 624x701 -background '#F7F8F5' -gravity center -extent 624x701 \) \
         -gravity northwest -geometry +316+20 -composite -alpha off -strip "$file"
@@ -64,12 +67,16 @@ frame() {
 }
 
 if [[ ${3:-} == vision ]]; then
-    frame vision-build    0 340
-    frame vision-private  1 350
-    frame vision-flights  2 325
-    frame vision-vague    3 290
-    frame topic           4 350
-    frame vision-memory   5 380
+    frame vision-input    0 310
+    frame vision-matches  1 360
+    frame vision-build    2 370
+    frame vision-private  3 350
+    frame vision-flights  4 325
+    frame vision-vague    4 290 "These generic words
+give too little evidence
+to suggest a topic."
+    frame topic           5 350
+    frame vision-memory   6 380
 else
     frame consent       0 280
     frame before-search 1  85
@@ -78,7 +85,14 @@ else
     frame projects      2 160
     frame revision      2 265
     frame checkpoint    3 265
-    frame topic         4 265
+    frame vision-input   4 240 "The demo starts with
+a synthetic image."
+    frame vision-matches 4 300 "Local OCR reads words.
+Yellow marks the terms
+the classifier matched."
+    frame vision-build   4 300 "Dayweft infers a topic
+from the matched words."
+    frame topic          4 265
     frame resume        5 285
     frame erased        6 240
 fi

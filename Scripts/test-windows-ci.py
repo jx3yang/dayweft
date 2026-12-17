@@ -59,6 +59,7 @@ def fetch_evidence(run):
             if entry.filename not in (
                 "desktop-proof/vision-build.png", "desktop-proof/vision-private.png",
                 "desktop-proof/vision-flights.png", "desktop-proof/vision-vague.png",
+                "desktop-proof/vision-input.png", "desktop-proof/vision-matches.png",
                 "desktop-proof/vision-memory.png",
                 "desktop-test.log", "desktop-proof/demo.png", "desktop-proof/recall.png",
                 "desktop-proof/projects.png", "desktop-proof/memory.png",

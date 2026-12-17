@@ -39,7 +39,7 @@ internal sealed record VisualFact(string Topic)
     internal bool Valid => Topic != null && Cues.ContainsKey(Topic);
     internal string Summary => $"Visual topic · {Topic}";
 
-    internal static VisualFact? Classify(string text)
+    internal static VisualFact? Classify(string text, Action<string[]>? showMatches = null)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 32_768 || text.Contains('@')) return null;
         var words = new StringBuilder(" ");
@@ -82,6 +82,15 @@ internal sealed record VisualFact(string Topic)
             topic = score == best ? null : label;
             best = score;
         }
-        return topic == null ? null : new(topic);
+        if (topic == null) return null;
+        // Demo highlights use only fixed terms, never substrings copied from OCR.
+        if (showMatches != null)
+        {
+            var matches = Cues[topic].Where(Found);
+            if (topic == "GitHub Actions" && !Found("github actions"))
+                matches = matches.Prepend("github");
+            showMatches(matches.ToArray());
+        }
+        return new(topic);
     }
 }

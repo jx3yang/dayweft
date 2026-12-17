@@ -19,6 +19,9 @@ internal static class VisualChecks
         const string cues = "GitHub Actions\nWorkflow jobs\nRunner build artifacts";
         Check(VisualFact.Classify("GitHub Actions") == null && VisualFact.Classify("runner runner jobs") == null,
             "ambiguous evidence");
+        string[] matches = [];
+        Check(VisualFact.Classify("GitHub workflow jobs synthetic-marker", terms => matches = terms)?.Topic == "GitHub Actions"
+            && string.Join(",", matches) == "github,workflow,jobs", "only known matches leave the classifier");
         Check(VisualFact.Classify("Python pytest docker kubectl") == null, "tie");
         Check(VisualFact.Classify("namespace NuGet") == null, "language anchor required");
         Check(VisualFact.Classify("Using System; namespace sample C#")?.Topic == "C# development", "C#");
@@ -29,7 +32,7 @@ internal static class VisualChecks
             "unknown outcome or private text rejected");
         foreach (var sensitive in new[] { "Password", "secret", "api_key", "ToKen", "one-time code",
                      "1234 5678", "USER@DOMAIN", "Sign in", "incognito" })
-            Check(VisualFact.Classify(cues + "\n" + sensitive) == null, "sensitive cue");
+            Check(VisualFact.Classify(cues + "\n" + sensitive, _ => throw new Exception("Exposed blocked matches")) == null, "sensitive cue");
         Check(!VisualReader.ValidSize(0, 99) && !VisualReader.ValidSize(4096, 4096) &&
             !VisualReader.ValidSize(4097, 100) && VisualReader.ValidSize(1920, 1080), "size limits");
         Check(VisualReader.ReadAsync("relative.png").GetAwaiter().GetResult() == null &&
