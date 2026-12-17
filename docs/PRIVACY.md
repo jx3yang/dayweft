@@ -43,6 +43,16 @@ While paused, explicitly choose **Save checkpoint**. Only this command accepts a
 
 Checkpoints have a separate quota of 256 in the Windows DPAPI snapshot. They do not expire with ordinary events. The oldest checkpoint drops when the quota is exceeded. A checkpoint retains no copy of surrounding activity. A failed save clears the displayed history and reports a generic error. After a failure, reopen history to check what actually persisted.
 
+### What does this one image show?
+
+On Windows, **Summarize PNG** asks the optional local Qwen model to describe one non-sensitive file you choose. **Summarize sample** uses a built-in synthetic image. Neither reads the desktop, uses the armed window shortcut, records automatically or needs recording enabled.
+
+The app decodes one bounded image, composites transparency onto white and re-encodes grayscale pixels without metadata. Local English OCR first checks for readable text and known sensitive patterns. An empty, low-confidence or flagged transcript stops the request. Passing this check sends the full normalized image and a fixed prompt to a local helper through a pipe and command arguments respectively. The helper gets no original filename, chat history, tools or network endpoint. Installation downloads the helper and model separately. Use a trusted installation directory because the executable runs with your account permissions.
+
+**Only choose images you are comfortable showing to a local model.** The check can miss secrets, people and private details, especially outside English. It rejects entire images when it detects risk. It does not mask individual regions. The model can repeat visible details, follow misleading text or invent claims. A second filter screens the short answer for some obvious identifiers, sensitive phrases, links and unsupported outcomes before displaying it as plain text.
+
+The answer stays in the preview. No image, transcript or generated sentence goes into the ledger, search index, exports or app logs. Clear, cancel or leave the panel to dismiss it. A cancelled request discards late results and attempts to stop the helper. Errors and timeouts give a generic message. The original PNG remains yours. As with OCR, process memory, operating system caches or crash dumps can retain data.
+
 ### Which topic was visible?
 
 This is a one-time action on the Windows **Save** tab while background recording is paused. File selection authorizes reading one local image. The window option requires arming a shortcut, then pressing it while the intended window is in front. The shortcut unregisters on use, cancellation or expiry. Dayweft checks the foreground handle, process category, focused control type, owner and password flag. It rejects unsupported controls or uncertain password status. It rechecks the window and focused element after the render. It asks for one window's client area and never falls back to the desktop.

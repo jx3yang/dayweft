@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore: ['docs/dayweft.gif', 'docs/vision.gif']
   pull_request:
-    paths: ['Scripts/render-demo.sh', 'Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
+    paths: ['Scripts/render-demo.sh', 'Scripts/test-windows*', 'Windows/**', 'Prompts/vision-*.txt', 'Evals/**', '.github/workflows/windows.yml']
   workflow_dispatch:
     inputs:
       test_id:

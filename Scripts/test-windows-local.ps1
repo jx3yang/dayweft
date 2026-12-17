@@ -5,11 +5,12 @@ $stage = Join-Path ([IO.Path]::GetTempPath()) ("dayweft-build-" + [Guid]::NewGui
 New-Item -Path $stage -ItemType Directory | Out-Null
 try {
     # Build from Windows storage. Do not copy the repo, caches, logs or user data.
-    foreach ($relative in 'Windows/Dayweft', 'Windows/Dayweft/tessdata', 'Windows/DesktopTests', 'Evals/Fixtures') {
+    foreach ($relative in 'Windows/Dayweft', 'Windows/Dayweft/tessdata', 'Windows/DesktopTests', 'Evals/Fixtures', 'Prompts') {
         $target = Join-Path $stage $relative
         New-Item -Path $target -ItemType Directory -Force | Out-Null
         Get-ChildItem -LiteralPath (Join-Path $Repo $relative) -File | Where-Object {
             if ($relative -eq 'Evals/Fixtures') { $_.Name -in 'resume.json', 'switching.json' }
+            elseif ($relative -eq 'Prompts') { $_.Name -eq 'vision-v1.txt' }
             elseif ($relative -eq 'Windows/Dayweft/tessdata') { $_.Name -in 'eng.traineddata', 'LICENSE', 'NOTICE.md' }
             else { $_.Extension -in '.cs', '.xaml', '.csproj', '.manifest' }
         } | ForEach-Object {

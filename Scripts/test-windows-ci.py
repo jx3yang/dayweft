@@ -61,6 +61,7 @@ def fetch_evidence(run):
                 "desktop-proof/vision-flights.png", "desktop-proof/vision-vague.png",
                 "desktop-proof/vision-input.png", "desktop-proof/vision-matches.png",
                 "desktop-proof/vision-memory.png",
+                "desktop-proof/qwen-build.png", "desktop-proof/qwen-blocked.png", "desktop-proof/qwen-flights.png",
                 "desktop-test.log", "desktop-proof/demo.png", "desktop-proof/recall.png",
                 "desktop-proof/projects.png", "desktop-proof/memory.png",
                 "desktop-proof/checkpoint.png", "desktop-proof/topic.png", "desktop-proof/resume.png",

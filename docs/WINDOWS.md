@@ -52,6 +52,41 @@ Pause recording and open **Save**. Enter a note and optional next step, each up 
 
 **Memory → Next steps** or `What should I do next?` finds the next steps you wrote. **Checkpoints** includes older saved notes. **Today** and **Yesterday** group evidence by local date, including app categories, projects, topics, the last checkpoint and the most recently recorded next step that day. These shortcuts use local search rules. A saved next step can become outdated.
 
+## Local Qwen image summaries
+
+The optional CPU pack adds one-sentence previews to **Demo → Try vision** and **Save**. It uses [Qwen3-VL-2B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF) with 4-bit weights and an 8-bit vision projector. Use x64 Windows with AVX2. Set aside about 1.6 GB for weights and additional memory for inference. OCR and the rest of Dayweft work without the pack.
+
+1. Close Dayweft. Download **Dayweft-Qwen-x64** from a successful [Windows Qwen run](https://github.com/jx3yang/dayweft/actions/workflows/qwen.yml). Extract it into a folder named `qwen` beside `Dayweft.exe`. Check that `qwen\dayweft-qwen.exe` exists.
+2. Open PowerShell in the directory containing `Dayweft.exe`. Review and run the included setup script if your machine permits it. This explicit download verifies the SHA-256 hashes of both pinned files.
+
+   ```powershell
+   .\qwen\install-qwen-model.ps1 -Destination .\qwen
+   ```
+
+3. Open Dayweft. Choose **Demo → Try vision → Summarize sample**. Compare Build log, Flights and Private field. The model sees the original sample without the yellow annotations. Each request starts a fresh process. **Cancel** stops a pending preview. **Clear** dismisses an answer.
+4. For your own image, choose **Save → Summarize PNG**. Use a non-sensitive local PNG with legible English text. [Read the privacy limits](PRIVACY.md#what-does-this-one-image-show) before choosing a file. The preview is temporary. **Save topic** remains a separate OCR action.
+
+Close Dayweft and remove its `qwen` directory to uninstall the pack. A missing pack produces setup guidance. If a preview is skipped, check that the input is a single PNG under 16 MiB, 16–4096 pixels per side and at most 12 megapixels. Low OCR confidence or potentially sensitive text can also block a preview. The app drops rejected responses and times out after three minutes. There is no cloud fallback.
+
+### Reproduce the Qwen benchmark
+
+With Git, CMake, Visual Studio C++ build tools and the .NET 10 SDK, run these commands from the repository root in PowerShell. The helper builds the pinned llama.cpp image reader with a patch for one in-memory PNG. The test uses the published app in an isolated profile. Only use synthetic inputs for test runs.
+
+```powershell
+dotnet publish Windows/Dayweft -c Release -r win-x64 --self-contained true -o .build/qwen-test
+./Scripts/build-qwen.ps1 -Destination .build/qwen-test/qwen
+./Scripts/install-qwen-model.ps1 -Destination .build/qwen-test/qwen
+$env:DAYWEFT_TEST_QWEN = '1'
+$env:DAYWEFT_PROOF_DIR = "$PWD/.build/qwen-proof"
+try {
+    dotnet run --project Windows/DesktopTests -c Release -- "$PWD/.build/qwen-test/Dayweft.exe"
+} finally {
+    Remove-Item Env:DAYWEFT_TEST_QWEN, Env:DAYWEFT_PROOF_DIR
+}
+```
+
+The [versioned prompt](../Prompts/vision-v1.txt) asks for one short sentence. The Windows job measures each cold request from UI invocation through OCR, model loading, generation and rendering. It checks for visible evidence in the build log and flight sample and rejection of a password label. See **Dayweft-Qwen-benchmark** in the workflow for the log and app screenshots. These examples are smoke tests. They cannot establish accuracy on your desktop or guarantee that every secret will be detected.
+
 ## Try the vision demo
 
 [Watch the vision walkthrough](vision.gif) or open **Demo → Try vision** in the Windows app. You can leave recording paused. No files, shortcuts or screen access are needed. The app draws each sample as an image and runs the same English OCR and topic classifier as **Save**.

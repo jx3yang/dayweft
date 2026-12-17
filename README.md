@@ -16,6 +16,10 @@ Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No
 
 **Pick up where you left off.** While paused, open **Save** to write a checkpoint and an optional next step. Ask **Memory** `What should I do next?` after a restart. The latest 256 checkpoints survive the seven-day observation window. Choose **Today** or **Yesterday** for a recap with supporting observations.
 
+### Describe a screenshot with local Qwen
+
+[Install the optional Windows pack](docs/WINDOWS.md#local-qwen-image-summaries), then open **Demo → Try vision → Summarize sample**. To try your own non-sensitive screenshot, choose **Save → Summarize PNG**. Dayweft screens the image with local OCR before Qwen3-VL-2B generates a short description. Check the result for mistakes. Summaries stay out of Memory.
+
 ### How vision works
 
 The sample image never says **GitHub Actions**. Dayweft reads the pixels locally, matches words like `GitHub`, `workflow` and `runner`, and suggests the topic. Add a `Password` label to the same image and it withholds the suggestion.
