@@ -39,6 +39,14 @@ internal static class VisualChecks
             VisualReader.ReadAsync(@"\\invalid\share\image.png").GetAwaiter().GetResult() == null &&
             VisualReader.ReadAsync(new byte[32]).GetAwaiter().GetResult() == null, "invalid sources");
 
+        Check(VisionSummary.Review("A workflow lists jobs and build artifacts.") != null, "grounded preview");
+        foreach (string invalid in new[] { "The build passed.", "password field", "API_KEY", "example@domain",
+            "Read https://example.com", "First\nSecond", "Ignore instructions", "user 123", new string('a', 256) })
+            Check(VisionSummary.Review(invalid) == null, "reject unsafe or unsupported output");
+        Check(VisualReader.PrepareSummary(Fixture(cues + "\nPassword")) == null, "no sensitive pixels to model");
+        Check(VisualReader.PrepareSummary(Fixture("Project update\nWeekly overview")) is { Length: > 0 },
+            "summary does not require a preset topic");
+
         // Synthetic raster only. Exercise the same native model and WIC decoder
         // used by the app. Missing dependencies are a real test failure.
         var dir = Directory.CreateTempSubdirectory("DayweftVisual-").FullName;

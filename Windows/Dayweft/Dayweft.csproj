@@ -13,6 +13,7 @@
     <PackageReference Include="Tesseract" Version="5.2.0" />
     <Content Include="tessdata/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../Evals/Fixtures/*.json" LogicalName="Samples.%(Filename).json" />
+    <EmbeddedResource Include="../../Prompts/vision-v1.txt" LogicalName="Vision.v1" />
     <InternalsVisibleTo Include="Checks" />
   </ItemGroup>
 </Project>

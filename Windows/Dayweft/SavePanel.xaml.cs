@@ -26,11 +26,13 @@ public partial class SavePanel : UserControl
     private HwndSource? source;
     private CancellationTokenSource? request;
     private VisualFact? preview;
+    private readonly SummaryPreview summary;
     private static readonly SemaphoreSlim Slot = new(1, 1);
 
     public SavePanel()
     {
         InitializeComponent();
+        summary = new(SummarizePng, ClearPngSummary, PngSummary);
         expiry.Tick += (_, _) => ResetVisual();
         Unloaded += (_, _) => Reset();
         ResetVisual();
@@ -56,6 +58,7 @@ public partial class SavePanel : UserControl
     private void ResetVisual()
     {
         Disarm();
+        summary.Clear();
         request?.Cancel();
         request = null;
         preview = null;
@@ -94,19 +97,34 @@ public partial class SavePanel : UserControl
         SaveStatus.Text = category == Category.Visual ? "Topic saved. See Memory." : "Checkpoint saved. See Memory.";
     }
 
-    private void Choose(object sender, RoutedEventArgs e)
+    private async void Choose(object sender, RoutedEventArgs e)
     {
         ResetVisual();
+        bool summarize = sender == SummarizePng;
         string path;
         if (Profile != null) path = Path.Combine(Profile.Directory, "sample.png");
         else
         {
-            var picker = new OpenFileDialog { Title = "Choose a non-sensitive image for local recognition",
-                Filter = "PNG or JPEG|*.png;*.jpg;*.jpeg", AddToRecent = false };
-            if (picker.ShowDialog(Window.GetWindow(this)) != true || !IsVisible || !IsEnabled) return;
-            path = picker.FileName;
+            var picker = new OpenFileDialog
+            {
+                Title = summarize ? "Choose one non-sensitive PNG for local Qwen analysis" :
+                    "Choose a non-sensitive image for local recognition",
+                Filter = summarize ? "PNG|*.png" : "PNG or JPEG|*.png;*.jpg;*.jpeg",
+                AddToRecent = false
+            };
+            // A lock or reset can happen while the modal picker is open.
+            using var selection = new CancellationTokenSource();
+            request = selection;
+            try
+            {
+                if (picker.ShowDialog(Window.GetWindow(this)) != true || selection.IsCancellationRequested ||
+                    !IsVisible || !IsEnabled) return;
+                path = picker.FileName;
+            }
+            finally { if (request == selection) request = null; }
         }
-        Analyze(path);
+        if (summarize) await summary.ShowAsync(token => VisionSummary.DescribeAsync(path, token));
+        else Analyze(path);
     }
 
     private void Arm(object sender, RoutedEventArgs e)

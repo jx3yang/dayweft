@@ -1,6 +1,9 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -19,7 +22,15 @@ public partial class VisionDemo : UserControl
         ["Project update", "Weekly overview", "Open items"]
     ];
 
-    public VisionDemo() => InitializeComponent();
+    private readonly SummaryPreview summary;
+
+    public VisionDemo()
+    {
+        InitializeComponent();
+        summary = new(SummarizeSample, ClearSampleSummary, SampleSummary);
+        IsVisibleChanged += (_, _) => { if (!IsVisible) summary.Clear(); };
+    }
+
     internal void Start() => Analyze(0);
     private void Back(object sender, RoutedEventArgs e) => Closed?.Invoke();
     private void Choose(object sender, RoutedEventArgs e) =>
@@ -58,6 +69,24 @@ public partial class VisionDemo : UserControl
     private BitmapSource? input, highlighted;
     private string evidence = "", topic = "", limits = "";
 
+    private static async Task<T> ReadSampleAsync<T>(BitmapSource image, Func<byte[], Task<T>> read)
+    {
+        using var bytes = new MemoryStream();
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(image));
+        encoder.Save(bytes);
+        var png = bytes.ToArray();
+        try { return await read(png); }
+        finally { CryptographicOperations.ZeroMemory(png); }
+    }
+
+    private async void Describe(object sender, RoutedEventArgs e)
+    {
+        // Always use the original synthetic pixels, even while viewing highlights.
+        if (input is { } image)
+            await summary.ShowAsync(token => ReadSampleAsync(image, png => VisionSummary.DescribeAsync(png, token)));
+    }
+
     private void ShowStage(object sender, RoutedEventArgs e) => Display((Button)sender);
 
     private void Display(Button stage)
@@ -75,6 +104,8 @@ public partial class VisionDemo : UserControl
     private async void Analyze(int index)
     {
         if (!Choices.IsEnabled) return;
+        summary.Clear();
+        SummarizeSample.IsEnabled = false;
         foreach (Button option in Choices.Children)
         {
             bool selected = option == Choices.Children[index];
@@ -89,12 +120,8 @@ public partial class VisionDemo : UserControl
         {
             var image = RenderSample(index);
             SampleImage.Source = input = image;
-            using var bytes = new MemoryStream();
-            var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(image));
-            encoder.Save(bytes);
             string[] matches = [];
-            var result = await VisualReader.ReadAsync(bytes.ToArray(), terms => matches = terms);
+            var result = await ReadSampleAsync(image, png => VisualReader.ReadAsync(png, terms => matches = terms));
             highlighted = matches.Length == 0 ? image : RenderSample(index, matches);
             evidence = matches.Length == 0 ? "No matches to display" : "OCR  ·  " + string.Join("  ·  ", matches);
             topic = result == null ? "No safe topic recognized" : result.Topic;
@@ -107,7 +134,7 @@ public partial class VisionDemo : UserControl
                 _ => "Recognition can vary. Review suggestions before trusting them."
             };
             Display(TopicStage);
-            Stages.IsEnabled = true;
+            SummarizeSample.IsEnabled = Stages.IsEnabled = true;
         }
         catch (Exception)
         {
@@ -115,5 +142,58 @@ public partial class VisionDemo : UserControl
             VisionLimits.Text = "Check that the app was extracted with its OCR files and retry.";
         }
         finally { Choices.IsEnabled = true; }
+    }
+}
+
+// Never bind generated text to editable drafts or the saved topic preview.
+internal sealed class SummaryPreview
+{
+    private readonly Button start, clear;
+    private readonly TextBlock output;
+    private CancellationTokenSource? request;
+
+    internal SummaryPreview(Button start, Button clear, TextBlock output)
+    {
+        this.start = start;
+        this.clear = clear;
+        this.output = output;
+        clear.Click += (_, _) => Clear();
+    }
+
+    internal void Clear()
+    {
+        var pending = request;
+        request = null;
+        pending?.Cancel();
+        output.Text = "";
+        output.Visibility = clear.Visibility = Visibility.Collapsed;
+        start.IsEnabled = true;
+    }
+
+    internal async Task ShowAsync(Func<CancellationToken, Task<string>> describe)
+    {
+        if (request != null) return;
+        using var operation = new CancellationTokenSource();
+        request = operation;
+        start.IsEnabled = false;
+        clear.Content = "Cancel";
+        output.Visibility = clear.Visibility = Visibility.Visible;
+        Show("Summarizing locally…");
+        string result;
+        try { result = await describe(operation.Token); }
+        catch (Exception) { result = "Summary unavailable."; }
+        // Ignore a late completion after cancellation or navigation.
+        if (request != operation) return;
+        request = null;
+        start.IsEnabled = true;
+        clear.Content = "Clear";
+        Show(result);
+    }
+
+    private void Show(string text)
+    {
+        output.Text = text;
+        output.UpdateLayout();
+        output.BringIntoView();
     }
 }

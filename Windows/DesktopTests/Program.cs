@@ -161,6 +161,26 @@ internal sealed partial class Program
         Click("TryVision");
         Expect("GitHub Actions", "vision-build");
         Check("Build evidence from OCR", () => Text("VisionEvidence").Contains("workflow"));
+        bool benchmark = Environment.GetEnvironmentVariable("DAYWEFT_TEST_QWEN") == "1";
+        void Describe(string proof, string cue)
+        {
+            var timer = Stopwatch.StartNew();
+            Click("SummarizeSample");
+            Check("Qwen preview finishes", () => Control("SummarizeSample").Current.IsEnabled
+                && Text("SampleSummary").Length > 0, 195);
+            WindowProof.Save(handle, proof);
+            if (benchmark)
+            {
+                Console.WriteLine($"INFO {proof} cold request including OCR {timer.ElapsedMilliseconds} ms");
+                Check("Generated description grounded in synthetic image", () =>
+                    Text("SampleSummary").StartsWith("Qwen · ") &&
+                    Text("SampleSummary").Contains(cue, StringComparison.OrdinalIgnoreCase));
+            }
+            else Check("Optional pack absent", () => Text("SampleSummary").StartsWith("Install the optional"));
+            Click("ClearSampleSummary");
+            Check("Summary dismissed", () => Text("SampleSummary") == "");
+        }
+        Describe("qwen-build", "GitHub");
         Click("InputStage");
         Expect("Start with pixels", "vision-input");
         Click("MatchStage");
@@ -168,8 +188,13 @@ internal sealed partial class Program
         Click("PrivateSample");
         Expect("No safe topic recognized", "vision-private");
         Check("Blocked sample clears evidence", () => Text("VisionEvidence") == "No matches to display");
+        Click("SummarizeSample");
+        Check("Sensitive sample blocked before inference", () => Text("SampleSummary").StartsWith("Skipped."), 20);
+        WindowProof.Save(handle, "qwen-blocked");
         Click("FlightSample");
         Expect("Trip planning", "vision-flights");
+        Check("Sample change clears summary", () => Text("SampleSummary") == "");
+        if (benchmark) Describe("qwen-flights", "flight");
         Click("VagueSample");
         Expect("No safe topic recognized", "vision-vague");
         Click("BackToDemo");

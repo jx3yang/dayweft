@@ -68,6 +68,9 @@ internal sealed partial class Program
             Text("VisualPreview").Contains("No safe topic") &&
             !Control("SaveTopic").Current.IsEnabled, 20);
 
+        Click("SummarizePng");
+        Check("Sensitive PNG blocked before inference", () => Text("PngSummary").StartsWith("Skipped."), 20);
+        Click("ClearPngSummary");
         ReadFixture(profile, sensitive: false);
         Check("File preview offers only a recognized topic", HasTopicPreview, 20);
         Select("MemoryTab");

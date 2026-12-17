@@ -1,0 +1,55 @@
+name: Windows Qwen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/qwen.yml'
+      - 'Prompts/vision-*.txt'
+      - 'Scripts/*qwen*'
+      - 'Windows/Dayweft/Qwen*.cs'
+      - 'Windows/Dayweft/Vis*.cs'
+      - 'Windows/Dayweft/VisionDemo.xaml'
+      - 'Windows/Dayweft/SavePanel*'
+      - 'Windows/DesktopTests/Program.cs'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build local CPU helper
+        run: ./Scripts/build-qwen.ps1 -Destination out/qwen
+      - name: Package optional helper and setup script
+        run: Copy-Item Scripts/install-qwen-model.ps1 out/qwen
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dayweft-Qwen-x64
+          path: out/qwen/
+          if-no-files-found: error
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Download and verify pinned model weights
+        run: ./Scripts/install-qwen-model.ps1 -Destination out/qwen
+      - name: Publish standalone preview
+        run: dotnet publish Windows/Dayweft -c Release -r win-x64 --self-contained true -p:DebugType=None -o out
+      - name: Measure real summaries in the packaged Windows app
+        timeout-minutes: 12
+        env:
+          DAYWEFT_TEST_QWEN: '1'
+          DAYWEFT_PROOF_DIR: ${{ github.workspace }}/desktop-proof
+        run: |
+          dotnet run --project Windows/DesktopTests -c Release -- "$PWD/out/Dayweft.exe" 2>&1 | Tee-Object -FilePath desktop-test.log
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Dayweft-Qwen-benchmark
+          path: |
+            desktop-proof/qwen*.png
+            desktop-test.log

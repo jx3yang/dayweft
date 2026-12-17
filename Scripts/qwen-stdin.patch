@@ -1,0 +1,72 @@
+--- a/tools/mtmd/mtmd-cli.cpp
++++ b/tools/mtmd/mtmd-cli.cpp
+@@ -10,6 +10,7 @@
+ #include "mtmd.h"
+ #include "mtmd-helper.h"
+
++#include <cstdio>
+ #include <vector>
+ #include <limits.h>
+ #include <cinttypes>
+@@ -24,6 +25,8 @@
+ #define NOMINMAX
+ #endif
+ #include <windows.h>
++#include <fcntl.h>
++#include <io.h>
+ #include <signal.h>
+ #endif
+
+@@ -208,7 +211,27 @@
+     }
+
+     bool load_media(const std::string & fname) {
+-        auto res = mtmd_helper_bitmap_init_from_file(ctx_vision.get(), fname.c_str(), false, init_opt);
++        if (fname != "-") {
++            return false;
++        }
++#ifdef _WIN32
++        if (_setmode(_fileno(stdin), _O_BINARY) == -1) {
++            return false;
++        }
++#endif
++        // One normalized image, piped by Dayweft. Never open an input file.
++        std::vector<unsigned char> bytes;
++        unsigned char buffer[32768];
++        while (size_t n = std::fread(buffer, 1, sizeof(buffer), stdin)) {
++            if (bytes.size() + n > 16 * 1024 * 1024) {
++                return false;
++            }
++            bytes.insert(bytes.end(), buffer, buffer + n);
++        }
++        if (bytes.empty() || std::ferror(stdin)) {
++            return false;
++        }
++        auto res = mtmd_helper_bitmap_init_from_buf(ctx_vision.get(), bytes.data(), bytes.size(), false, init_opt);
+         if (!res.bitmap) {
+             return false;
+         }
+@@ -237,7 +260,9 @@
+             break; // end of generation
+         }
+
+-        LOG("%s", common_token_to_piece(ctx.lctx, token_id).c_str());
++        // Keep the answer separate from logging, including with --log-disable.
++        const auto piece = common_token_to_piece(ctx.lctx, token_id);
++        std::fwrite(piece.data(), 1, piece.size(), stdout);
+         fflush(stdout);
+
+         if (g_is_interrupted) {
+@@ -589,8 +614,10 @@
+     int n_predict = params.n_predict < 0 ? INT_MAX : params.n_predict;
+     ctx.n_predict = n_predict;
+
+-    console::init(params.simple_io, params.use_color);
+-    atexit([]() { console::cleanup(); });
++    // Only the one-shot image mode is supported. Leave redirected IO untouched.
++    if (!is_single_turn || params.image.size() != 1 || params.image[0] != "-") {
++        return 1;
++    }
+
+     // Ctrl+C handling
+     {

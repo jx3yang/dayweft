@@ -22,24 +22,8 @@ internal static class VisualReader
         byte[]? data = null;
         try
         {
-            try
-            {
-                if (!LocalImage(path)) return null;
-                using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                if (!RevisionObserver.IsSingleLocalFile(file, path)) return null;
-                long size = RandomAccess.GetLength(file);
-                if (size is < 16 or > MaxBytes) return null;
-                data = new byte[(int)size];
-                int offset = 0;
-                while (offset < size)
-                {
-                    int read = RandomAccess.Read(file, data.AsSpan(offset), offset);
-                    if (read == 0) return null;
-                    offset += read;
-                }
-            }
-            catch (Exception) { return null; }
-            return Read(data);
+            data = LoadFile(path);
+            return data == null ? null : Read(data);
         }
         finally
         {
@@ -47,6 +31,32 @@ internal static class VisualReader
             Slot.Release();
         }
     });
+
+    internal static byte[]? LoadFile(string path)
+    {
+        byte[]? data = null;
+        bool complete = false;
+        try
+        {
+            if (!LocalImage(path)) return null;
+            using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (!RevisionObserver.IsSingleLocalFile(file, path)) return null;
+            long size = RandomAccess.GetLength(file);
+            if (size is < 16 or > MaxBytes) return null;
+            data = new byte[(int)size];
+            int offset = 0;
+            while (offset < size)
+            {
+                int read = RandomAccess.Read(file, data.AsSpan(offset), offset);
+                if (read == 0) return null;
+                offset += read;
+            }
+            complete = true;
+            return data;
+        }
+        catch (Exception) { return null; }
+        finally { if (!complete && data != null) CryptographicOperations.ZeroMemory(data); }
+    }
 
     // The caller owns this buffer and must clear it after the task completes.
     internal static Task<VisualFact?> ReadAsync(byte[] data, Action<string[]>? showMatches = null) => Task.Run(() =>
@@ -80,13 +90,23 @@ internal static class VisualReader
 
     private static VisualFact? Read(byte[] data, Action<string[]>? showMatches = null)
     {
+        return Inspect<VisualFact>(data, false, (text, _) => VisualFact.Classify(text, showMatches));
+    }
+
+    // Only the same normalized pixels examined by OCR may enter inference.
+    internal static byte[]? PrepareSummary(byte[] data) =>
+        Inspect<byte[]>(data, true, (text, clean) =>
+            VisualFact.ScreenText(text) == null ? null : clean.ToArray());
+
+    private static T? Inspect<T>(byte[] data, bool png, Func<string, MemoryStream, T?> accept) where T : class
+    {
         if (data.Length is < 16 or > MaxBytes) return null;
         using var clean = new MemoryStream();
         try
         {
             try
             {
-                if (!Normalize(data, clean)) return null;
+                if (!Normalize(data, clean, png)) return null;
             }
             catch (Exception) { return null; } // Never surface a path or decoder message.
 
@@ -97,7 +117,8 @@ internal static class VisualReader
                 using var pixels = Pix.LoadFromMemory(clean.GetBuffer());
                 using var page = engine.Process(pixels, PageSegMode.SparseText);
                 string text = page.GetText();
-                return page.GetMeanConfidence() >= 0.45f ? VisualFact.Classify(text, showMatches) : null;
+                if (page.GetMeanConfidence() < 0.45f) return null;
+                return accept(text, clean);
             }
             catch (Exception) { throw new NotSupportedException("Local image analysis is unavailable."); }
         }
@@ -107,7 +128,7 @@ internal static class VisualReader
     // Decode only supported formats through WIC. Bound the raster before
     // allocating pixels. Give the native engine a fresh grayscale bitmap
     // without the original file structure, metadata or invisible RGB values.
-    private static bool Normalize(byte[] data, MemoryStream clean)
+    private static bool Normalize(byte[] data, MemoryStream clean, bool png)
     {
         using var source = new MemoryStream(data, writable: false);
         const BitmapCreateOptions options = BitmapCreateOptions.IgnoreColorProfile;
@@ -133,7 +154,7 @@ internal static class VisualReader
                 buffer[i] = (byte)(255 - (255 - gray) * a / 255);
             }
             var image = BitmapSource.Create(width, height, 96, 96, PixelFormats.Gray8, null, buffer, width);
-            var encoder = new BmpBitmapEncoder();
+            BitmapEncoder encoder = png ? new PngBitmapEncoder() : new BmpBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(image));
             encoder.Save(clean);
             clean.Capacity = (int)clean.Length;

@@ -14,28 +14,41 @@
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="0,4,6,2">
    <TextBlock Text="Where do you want to resume?" FontSize="21" FontWeight="SemiBold"/>
-   <TextBlock Text="Keep up to 256 checkpoints beyond seven days. Avoid secrets." Foreground="#48645B" Margin="0,4,0,10"/>
+   <TextBlock Text="Keep up to 256 checkpoints beyond seven days. Avoid secrets." Foreground="#48645B" Margin="0,3,0,6"/>
    <TextBlock Text="What you worked on" FontWeight="SemiBold" Margin="0,0,0,4"/>
    <TextBox x:Name="CheckpointNote" AutomationProperties.Name="What you worked on"/>
    <TextBlock Text="Next step (optional)" FontWeight="SemiBold" Margin="0,8,0,4"/>
    <TextBox x:Name="CheckpointNext" AutomationProperties.Name="Next step"/>
-   <DockPanel Margin="0,10,0,12">
+   <DockPanel Margin="0,7,0,7">
     <Button x:Name="SaveCheckpoint" Content="Save checkpoint" Click="SaveNote" Background="#14634E" Foreground="White" DockPanel.Dock="Right"/>
     <TextBlock x:Name="SaveStatus" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#14634E" Margin="0,0,6,0" TextWrapping="Wrap"/>
    </DockPanel>
-   <Border Padding="14,12" CornerRadius="12" Background="#E2F0EB">
+   <Border Padding="14,8" CornerRadius="12" Background="#E2F0EB">
     <StackPanel>
      <TextBlock Text="Suggest a topic from one image" FontSize="17" FontWeight="SemiBold"/>
-     <TextBlock Text="Choose a local image or arm the shortcut for one editor or Word window. Only use non-sensitive content. Local OCR reads the full image. Only a topic you confirm enters history for seven days." TextWrapping="Wrap" Margin="0,5,0,10"/>
+     <TextBlock Text="Local OCR reads the full image or window (editor or Word). Avoid sensitive content. Confirm a topic to keep it for seven days." TextWrapping="Wrap" Margin="0,3,0,6"/>
      <StackPanel Orientation="Horizontal">
       <Button Content="Choose image" x:Name="ReadImage" Click="Choose" Background="White"/>
       <Button Content="Arm window shortcut" x:Name="ArmWindow" Click="Arm" Margin="8,0" Background="White"/>
       <Button Content="Discard" x:Name="Discard" Click="Clear" Background="Transparent" IsEnabled="False"/>
      </StackPanel>
-     <DockPanel Margin="0,10,0,0">
+     <DockPanel Margin="0,6,0,0">
       <Button x:Name="SaveTopic" DockPanel.Dock="Right" Click="Approve" IsEnabled="False" Content="Save topic" Background="#14634E" Foreground="White"/>
       <TextBlock x:Name="VisualPreview" Margin="0,0,8,0" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"/>
      </DockPanel>
+    </StackPanel>
+   </Border>
+   <Border Background="#E9EDF6" Padding="14,9" Margin="0,8,0,0" CornerRadius="12">
+    <StackPanel>
+     <DockPanel>
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" x:Name="ClearPngSummary" Visibility="Collapsed" Margin="8,0,0,0" Background="White" Padding="10,7"/>
+      <Button DockPanel.Dock="Right" VerticalAlignment="Center" x:Name="SummarizePng" Content="Summarize PNG…" Click="Choose" Background="White" Padding="12,7"/>
+      <StackPanel Margin="0,0,8,0">
+       <TextBlock Text="Local Qwen preview" FontSize="17" FontWeight="SemiBold"/>
+       <TextBlock Text="The model reads the full PNG. Avoid sensitive images. Check the result. It stays out of Memory." TextWrapping="Wrap" FontSize="13" Margin="0,2,0,0"/>
+      </StackPanel>
+     </DockPanel>
+     <TextBlock x:Name="PngSummary" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold"/>
     </StackPanel>
    </Border>
    <TextBlock Text="Find saved items in Memory. Remove them in My activity." Margin="0,9,0,0" Foreground="#49615C" FontSize="13"/>

@@ -41,27 +41,8 @@ internal sealed record VisualFact(string Topic)
 
     internal static VisualFact? Classify(string text, Action<string[]>? showMatches = null)
     {
-        if (string.IsNullOrWhiteSpace(text) || text.Length > 32_768 || text.Contains('@')) return null;
-        var words = new StringBuilder(" ");
-        var compact = new StringBuilder();
-        int digits = 0;
-        foreach (char ch in text)
-        {
-            if (char.IsLetterOrDigit(ch) || ch == '#')
-            {
-                digits = char.IsDigit(ch) ? digits + 1 : 0;
-                if (digits >= 6) return null;
-                words.Append(char.ToLowerInvariant(ch));
-                compact.Append(char.ToLowerInvariant(ch));
-            }
-            else if (words[^1] != ' ') words.Append(' ');
-        }
-        string joined = compact.ToString();
-        if (Sensitive.Any(term => joined.Contains(term, StringComparison.Ordinal))) return null;
-
-        // Require distinct terms, use whole words and abstain on ties. Generic
-        // terms alone cannot identify a product or language.
-        string normalized = words.Append(' ').ToString();
+        var normalized = ScreenText(text);
+        if (normalized == null) return null;
         bool Found(string term) => normalized.Contains($" {term} ", StringComparison.Ordinal);
         string? topic = null;
         int best = 1;
@@ -92,5 +73,31 @@ internal sealed record VisualFact(string Topic)
             showMatches(matches.ToArray());
         }
         return new(topic);
+    }
+
+    // Screen the transcript independently of the closed topic vocabulary.
+    internal static string? ScreenText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Length > 32_768 || text.Contains('@')) return null;
+        var words = new StringBuilder(" ");
+        var compact = new StringBuilder();
+        int digits = 0;
+        foreach (char ch in text)
+        {
+            if (char.IsLetterOrDigit(ch) || ch == '#')
+            {
+                digits = char.IsDigit(ch) ? digits + 1 : 0;
+                if (digits >= 6) return null;
+                words.Append(char.ToLowerInvariant(ch));
+                compact.Append(char.ToLowerInvariant(ch));
+            }
+            else if (words[^1] != ' ') words.Append(' ');
+        }
+        string joined = compact.ToString();
+        if (Sensitive.Any(term => joined.Contains(term, StringComparison.Ordinal))) return null;
+
+        // Require distinct terms, use whole words and abstain on ties. Generic
+        // terms alone cannot identify a product or language.
+        return words.Append(' ').ToString();
     }
 }
