@@ -27,6 +27,7 @@ internal static class Program
     [STAThread]
     public static void Main()
     {
+        VisualChecks.Run();
         MemoryChecks.Run();
         ContextProbeChecks.Run();
         RevisionChecks.Run();
@@ -134,6 +135,30 @@ internal static class Program
                 Context: new("Editor", "synthetic-secret"))]), "reject free text on disk");
             restored.Forget(DateTimeOffset.MinValue, now.AddMinutes(2));
             Check(store.Read().Length == 0, "context erased");
+            Check(WindowTopic.Approved(new("Editor", "Document")) &&
+                !WindowTopic.Approved(new("File explorer", "List")) && !WindowTopic.Approved(null) &&
+                !WindowTopic.Approved(new("Editor", "Button")), "window focus boundary");
+            var note = new CheckpointFact("Reviewed calendar layout", "Check keyboard navigation");
+            var mark = new Observation(Guid.NewGuid(), now, Category.Checkpoint, Checkpoint: note);
+            var topic = new Observation(Guid.NewGuid(), now, Category.Visual, Visual: new("GitHub Actions"));
+            foreach (var bad in new[] { "password: example", "api_key", "https://example.org", "123456",
+                        "name@example.org", "line\nline", new string('a', 121) })
+                Check(!(note with { Note = bad }).Valid && !(note with { Next = bad }).Valid,
+                    "reject sensitive checkpoint fields");
+            Check(!((topic with { Checkpoint = note }).Valid) && !(mark with { Visual = topic.Visual }).Valid,
+                "only one manual source per row");
+            restored.SaveManual(mark, now);
+            restored.SaveManual(topic, now);
+            Check(store.Read().SequenceEqual([mark, topic]), "protected visual and checkpoint round trip");
+            restored.Remove(topic.Id, now);
+            Check(store.Read().Single() == mark, "remove one visual item");
+            restored.SaveManual(topic, now);
+            restored.Prune(now.AddDays(8));
+            Check(store.Read().Single() == mark, "keep checkpoints past visual expiry");
+            restored.Remove(mark.Id, now.AddDays(8));
+            Check(store.Read().Length == 0, "remove one checkpoint");
+            restored.Start(true, false, now);
+            Reject<InvalidOperationException>(() => restored.SaveManual(mark, now), "manual save during recording");
             var app = new Application();
             var view = new MainWindow(store, desktop: false);
             view.Measure(new Size(640, 740));

@@ -4,26 +4,32 @@
  Foreground="#183932" FontFamily="Segoe UI" FontSize="14">
  <DockPanel>
   <StackPanel DockPanel.Dock="Top">
-   <DockPanel Margin="0,6,0,4">
+   <DockPanel Margin="0,6,0,8">
     <Button DockPanel.Dock="Right" Content="Clear" Click="Clear" Margin="8,0,0,0"/>
     <TextBlock Text="Search memory" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
     <TextBox x:Name="MemorySearch" AutomationProperties.Name="Search memory" Padding="8,5"
              VerticalContentAlignment="Center" BorderBrush="#90A99F" MaxLength="120" IsUndoEnabled="False"
              SpellCheck.IsEnabled="False" TextChanged="Search"/>
    </DockPanel>
-   <TextBlock Text="Try “editor yesterday” or “Atlas tests”. Words can match across nearby observations."
-              TextWrapping="Wrap" Foreground="#49615C" FontSize="13"/>
-   <DockPanel Margin="0,12,0,8">
+   <UniformGrid Rows="1" Margin="0,0,0,8">
+    <Button Content="Today" Tag="summary today" Click="Preset" Margin="0,0,5,0" Padding="2,6" ToolTip="Today's recap"/>
+    <Button Content="Yesterday" Tag="summary yesterday" Click="Preset" Margin="0,0,5,0" Padding="2,6" ToolTip="Yesterday's recap"/>
+    <Button Content="Topics" Tag="topics" Click="Preset" Margin="0,0,5,0" Padding="2,6" ToolTip="Topics from saved images"/>
+    <Button Content="Checkpoints" Tag="checkpoints" Click="Preset" Margin="0,0,5,0" Padding="2,6"/>
+    <Button Content="Next steps" Tag="what should I do next" Click="Preset" Padding="2,6" Background="#BCE7D7"/>
+   </UniformGrid>
+   <DockPanel Margin="0,0,0,8">
     <TextBlock x:Name="MatchCount" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="SemiBold"/>
     <ComboBox x:Name="WindowsList" DisplayMemberPath="Caption" SelectionChanged="SelectWindow"
               AutomationProperties.Name="Matching time windows, newest first"/>
    </DockPanel>
    <Border Background="#16483D" CornerRadius="10" Padding="14,10">
-    <TextBlock x:Name="MemorySummary" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="White"
-               Text="No recorded activity."/>
+    <ScrollViewer x:Name="Overview" VerticalScrollBarVisibility="Auto" MaxHeight="116" HorizontalScrollBarVisibility="Disabled">
+     <TextBlock x:Name="MemorySummary" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="White"
+                Text="No recorded activity."/>
+    </ScrollViewer>
    </Border>
-   <TextBlock Text="Grouped by time, up to 30 minutes. Focus alone cannot confirm an action. File changes can come from background tools."
-              Foreground="#49615C" FontSize="12" Margin="0,6,0,10" TextWrapping="Wrap"/>
+   <TextBlock x:Name="Explanation" Foreground="#49615C" FontSize="12" Margin="0,6,0,10" TextWrapping="Wrap"/>
    <TextBlock Text="Supporting observations" FontWeight="SemiBold" Foreground="#08674F"/>
   </StackPanel>
   <ListBox x:Name="Evidence" AutomationProperties.Name="Supporting observations">

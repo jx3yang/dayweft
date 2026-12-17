@@ -60,6 +60,15 @@ public partial class MainWindow : Window
             AutomationProperties.SetAutomationId(this, $"DesktopTest_{profile.Id:D}");
             TestBadge.Visibility = Visibility.Visible;
         }
+        Saves.Profile = profile;
+        Saves.SaveRequested += entry => Guard(() =>
+        {
+            if (activity.Recording || SaveTab.IsChecked != true) return;
+            activity.SaveManual(entry, entry.At);
+            Error.Text = "";
+            RenderHistory();
+            Saves.Saved(entry.Category);
+        });
         Projects.ChooseRequested += () => Guard(ChooseFolder);
         Projects.ClearRequested += () =>
         {
@@ -80,7 +89,7 @@ public partial class MainWindow : Window
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Restore(); };
         UpdateStatus();
         tray.Visible = true;
-        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) Hide(); };
+        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) { Saves.Reset(); Hide(); } };
 
         sampling.Tick += SampleTick;
         cleanup.Tick += (_, _) => Guard(() =>
@@ -199,6 +208,7 @@ public partial class MainWindow : Window
             sampling.Stop();
             cleanup.Stop();
             ReleaseObservers();
+            Saves.Reset();
             Memories.Refresh([]);
             Projects.Refresh(false, folder == null ? null : Projects.Alias, []);
             try { activity.Pause(DateTimeOffset.UtcNow); } catch { }
@@ -212,6 +222,9 @@ public partial class MainWindow : Window
     private void UpdateStatus()
     {
         bool running = activity.Recording;
+        Saves.IsEnabled = !running;
+        if (SaveTab.IsChecked == true && Error.Text is "" or "Pause recording to save a checkpoint or visual topic.")
+            Error.Text = running ? "Pause recording to save a checkpoint or visual topic." : "";
         Status.Text = running ? "●  Recording" : "●  Paused";
         Status.Foreground = running ? Brushes.Firebrick : Brushes.DarkSlateGray;
         Title = running ? "Dayweft · Recording" : "Dayweft";
@@ -237,7 +250,11 @@ public partial class MainWindow : Window
         Projects.Visibility = projects ? Visibility.Visible : Visibility.Collapsed;
         bool memory = MemoryTab.IsChecked == true;
         Memories.Visibility = memory ? Visibility.Visible : Visibility.Collapsed;
-        Live.Visibility = demo || projects || memory ? Visibility.Collapsed : Visibility.Visible;
+        bool save = SaveTab.IsChecked == true;
+        if (!save) Saves.Reset();
+        Saves.Visibility = save ? Visibility.Visible : Visibility.Collapsed;
+        if (save && profile != null) Dayweft.Foreground.AllowTestWindow(profile);
+        Live.Visibility = demo || projects || memory || save ? Visibility.Collapsed : Visibility.Visible;
         Consent.Visibility = Deletion.Visibility = ActivityTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Filter.Visibility = RecallTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (!demo) Guard(() =>
@@ -274,6 +291,7 @@ public partial class MainWindow : Window
 
     private void Stop()
     {
+        Saves.Reset();
         sampling.Stop();
         ReleaseObservers();
         if (!activity.Recording) return;
@@ -290,10 +308,23 @@ public partial class MainWindow : Window
     private void Forget(object sender, RoutedEventArgs e) => Delete(false);
     private void Erase(object sender, RoutedEventArgs e) => Delete(true);
 
+    private void Remove(object sender, RoutedEventArgs e)
+    {
+        if (activity.Recording || History.SelectedItem is not Observation { Category: Category.Visual or Category.Checkpoint } row)
+            return;
+        if (MessageBox.Show(this, "Remove this saved item from memory?", "This cannot be undone",
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        Guard(() =>
+        {
+            activity.Remove(row.Id, DateTimeOffset.UtcNow);
+            RenderHistory();
+        });
+    }
+
     private void Delete(bool all)
     {
         if (activity.Recording) return;
-        if (MessageBox.Show(this, all ? "Erase all recorded activity?" : "Forget the last 15 minutes?",
+        if (MessageBox.Show(this, all ? "Erase all recorded activity, visual topics and checkpoints?" : "Forget the last 15 minutes?",
             "This cannot be undone", MessageBoxButton.YesNo, MessageBoxImage.Question,
             MessageBoxResult.No) != MessageBoxResult.Yes) return;
         Guard(() =>
@@ -326,6 +357,7 @@ public partial class MainWindow : Window
 
     private void Inspect(object sender, SelectionChangedEventArgs e)
     {
+        RemoveButton.IsEnabled = History.SelectedItem is Observation { Category: Category.Visual or Category.Checkpoint };
         if (History.SelectedItem is Observation row) Details.Text = $"{row.At:u}  ·  {row.Id}";
     }
 

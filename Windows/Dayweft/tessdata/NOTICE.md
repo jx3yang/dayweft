@@ -1,0 +1,3 @@
+Dayweft uses [Tesseract .NET 5.2.0](https://www.nuget.org/packages/Tesseract/5.2.0) with the bundled native Tesseract and Leptonica libraries. See the [wrapper](https://github.com/charlesw/tesseract), [Tesseract license](https://github.com/tesseract-ocr/tesseract/blob/main/LICENSE) and [Leptonica license](https://github.com/DanBloomberg/leptonica/blob/master/leptonica-license.txt).
+
+The unmodified English recognition model and LICENSE come from [tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd). The SHA-256 of eng.traineddata is `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2`.

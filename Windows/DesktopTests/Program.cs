@@ -10,7 +10,7 @@ namespace DesktopTests;
 
 /// Drives only the launched process. No reference to the app assembly, no
 /// desktop-wide control search, coordinates, global input, or screenshots.
-internal sealed class Program
+internal sealed partial class Program
 {
     [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr owner, uint command);
     [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr dialog, int item);
@@ -58,6 +58,7 @@ internal sealed class Program
             WindowProof.Save(handle, "demo");
             ExerciseDemo();
             ExerciseRecording();
+            ExerciseSaves(profile);
             Quit();
 
             Launch(target);
@@ -69,6 +70,7 @@ internal sealed class Program
             Select("MemoryTab");
             SearchMemory("editor test");
             Check("Context and related evidence survived restart", HasContext);
+            CheckSavedMemory();
             Select("ActivityTab");
             DeleteHistory();
             Select("MemoryTab");
@@ -94,6 +96,7 @@ internal sealed class Program
                 var previous = step;
                 step = "Remove isolated profile";
                 if (File.GetAttributes(profile).HasFlag(FileAttributes.ReparsePoint)) throw new IOException();
+                File.Delete(Path.Combine(profile, "sample.png"));
                 File.Delete(Path.Combine(profile, "activity.v1"));
                 File.Delete(Path.Combine(profile, "activity.v1.lock"));
                 if (Directory.Exists(Workspace))

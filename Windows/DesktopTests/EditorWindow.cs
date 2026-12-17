@@ -21,7 +21,7 @@ internal sealed class EditorWindow : IDisposable
     private readonly IntPtr handle;
     private readonly Control focusedControl;
 
-    internal EditorWindow(bool password = false)
+    internal EditorWindow(bool password = false, string? visualText = null)
     {
         var shown = new TaskCompletionSource<(Window, IntPtr, Control)>(TaskCreationOptions.RunContinuationsAsynchronously);
         thread = new Thread(() =>
@@ -31,11 +31,24 @@ internal sealed class EditorWindow : IDisposable
                 Control input = password
                     ? new PasswordBox { Password = "synthetic-marker" }
                     : new TextBox { Text = "synthetic-marker" };
+                if (visualText != null)
+                {
+                    input = new TextBox
+                    {
+                        Text = visualText,
+                        FontSize = 36,
+                        FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+                        Background = System.Windows.Media.Brushes.White,
+                        Foreground = System.Windows.Media.Brushes.Black,
+                        Padding = new Thickness(24),
+                        AcceptsReturn = true
+                    };
+                }
                 var editor = new Window
                 {
                     Title = "Dayweft desktop check",
                     Content = input,
-                    Width = 360, Height = 100,
+                    Width = visualText == null ? 360 : 650, Height = visualText == null ? 100 : 290,
                     WindowStartupLocation = WindowStartupLocation.CenterScreen
                 };
                 editor.Closed += (_, _) => Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Normal);

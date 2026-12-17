@@ -8,15 +8,19 @@ using System.Text.Json.Serialization;
 
 namespace Dayweft;
 
-internal enum Category { End, Editor, Terminal, Project, Context }
+internal enum Category { End, Editor, Terminal, Project, Context, Visual, Checkpoint }
 internal sealed record Observation(Guid Id, DateTimeOffset At, Category Category,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectFact? Fact = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ContextFact? Context = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ContextFact? Context = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] VisualFact? Visual = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CheckpointFact? Checkpoint = null)
 {
     internal bool Valid => Id != Guid.Empty && Enum.IsDefined(Category) &&
         (Category == Category.Project ? Fact?.Valid == true : Fact == null) &&
-        (Category == Category.Context ? Context?.Valid == true : Context == null);
-    public string Label => Context?.Summary ?? Fact?.Summary ?? (Category == Category.End ? "Interval ended" : Category.ToString());
+        (Category == Category.Context ? Context?.Valid == true : Context == null) &&
+        (Category == Category.Visual ? Visual?.Valid == true : Visual == null) &&
+        (Category == Category.Checkpoint ? Checkpoint?.Valid == true : Checkpoint == null);
+    public string Label => Checkpoint?.Summary ?? Visual?.Summary ?? Context?.Summary ?? Fact?.Summary ?? (Category == Category.End ? "Interval ended" : Category.ToString());
     public string Time => At.LocalDateTime.ToString("MMM d · h:mm:ss tt");
 }
 
@@ -51,7 +55,7 @@ internal sealed class ProtectedHistory(string directory) : IHistory, IDisposable
         byte[] encrypted;
         try
         {
-            if (new FileInfo(file).Length > 2_000_000) throw new InvalidDataException();
+            if (new FileInfo(file).Length > 3_000_000) throw new InvalidDataException();
             encrypted = File.ReadAllBytes(file);
         }
         catch (FileNotFoundException) { return []; }
@@ -76,6 +80,7 @@ internal sealed class ProtectedHistory(string directory) : IHistory, IDisposable
         try
         {
             var encrypted = ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser);
+            if (encrypted.Length > 3_000_000) throw new InvalidDataException();
             using (var stream = new FileStream(stage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(encrypted);
@@ -121,7 +126,12 @@ internal sealed class Activity(IHistory store)
 
     private void Save(IEnumerable<Observation> next, DateTimeOffset now, bool force = false)
     {
-        var kept = next.Where(r => r.At > now.AddDays(-7)).TakeLast(4096).ToArray();
+        // Separate quotas prevent a busy project from evicting deliberate notes.
+        var candidates = next.ToArray();
+        var recent = candidates.Where(r => r.Category != Category.Checkpoint &&
+            r.At > now.AddDays(-7)).TakeLast(4096);
+        var notes = candidates.Where(r => r.Category == Category.Checkpoint).TakeLast(256);
+        var kept = recent.Concat(notes).OrderBy(r => r.At).ToArray();
         if (!force && Rows.SequenceEqual(kept)) return;
         store.Write(kept);
         Rows = kept;
@@ -203,6 +213,23 @@ internal sealed class Activity(IHistory store)
         if (batch.Count > 0) Save(Rows.Concat(batch), now);
         lastFocus = focus;
         lastMedia = media;
+    });
+
+    internal void SaveManual(Observation entry, DateTimeOffset now) => Update(() =>
+    {
+        if (Recording || entry.Category is not (Category.Visual or Category.Checkpoint) ||
+            !entry.Valid || entry.At != now) throw new InvalidOperationException();
+        Load(now);
+        if (Rows.LastOrDefault()?.At > now || Rows.Any(r => r.Id == entry.Id))
+            throw new InvalidDataException();
+        Save(Rows.Append(entry), now);
+    });
+
+    internal void Remove(Guid id, DateTimeOffset now) => Update(() =>
+    {
+        if (Recording) throw new InvalidOperationException();
+        Load(now);
+        Save(Rows.Where(r => r.Id != id || r.Category is not (Category.Visual or Category.Checkpoint)), now);
     });
 
     public void Pause(DateTimeOffset now)

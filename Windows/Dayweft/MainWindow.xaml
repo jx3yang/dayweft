@@ -33,7 +33,7 @@
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="RadioButton">
-      <Border x:Name="pill" Padding="10,10" Background="Transparent" CornerRadius="8">
+      <Border x:Name="pill" Padding="2,10" Background="Transparent" CornerRadius="8">
        <ContentPresenter HorizontalAlignment="Center"/>
       </Border>
       <ControlTemplate.Triggers>
@@ -86,6 +86,7 @@
      <RadioButton x:Name="DemoTab" Content="Demo" IsChecked="True" Checked="Navigate"/>
      <RadioButton x:Name="ActivityTab" Content="My activity" Checked="Navigate"/>
      <RadioButton x:Name="ProjectTab" Content="Projects" Checked="Navigate"/>
+     <RadioButton x:Name="SaveTab" Content="Save" Checked="Navigate"/>
      <RadioButton x:Name="MemoryTab" Content="Memory" Checked="Navigate"/>
      <RadioButton x:Name="RecallTab" Content="Recall" Checked="Navigate"/>
     </UniformGrid>
@@ -157,11 +158,13 @@
     </StackPanel>
     <StackPanel x:Name="Deletion" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
      <Button x:Name="ForgetButton" Content="Forget last 15 minutes" Click="Forget"/>
+     <Button x:Name="RemoveButton" Content="Remove selected" Margin="10,0,0,0" Click="Remove" IsEnabled="False" ToolTip="Select a checkpoint or visual topic"/>
      <Button x:Name="EraseButton" Content="Erase all activity" Margin="10,0,0,0" Foreground="#942D21" Background="#F6E9E5" Click="Erase"/>
     </StackPanel>
     <TextBlock DockPanel.Dock="Bottom" x:Name="Details" Margin="0,8" FontSize="12" Foreground="#536862"/>
     <ListBox x:Name="History" ItemTemplate="{StaticResource LiveRow}" SelectionChanged="Inspect" AutomationProperties.Name="Recorded observations"/>
    </DockPanel>
+   <local:SavePanel x:Name="Saves" Visibility="Collapsed"/>
    <local:MemoryPanel x:Name="Memories" Visibility="Collapsed"/>
    <local:ProjectPanel x:Name="Projects" Visibility="Collapsed"/>
   </Grid>

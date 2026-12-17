@@ -57,6 +57,40 @@ internal static class MemoryChecks
         Check(Memory.Find([App(-721, Category.Terminal), App(-719, Category.Editor)], "", now).Length == 2, "local midnight");
         Check(Memory.Find([Role(-1, "Media player", "Playing")], "playback playing", now).Length == 1 &&
             Memory.Find([Role(-1, "Media player", "Paused")], "media playing", now).Length == 0, "playback state");
-        Console.WriteLine("PASS local memory search, grouping, deletion and abstention");
+        var calendar = new Observation(Guid.NewGuid(), now.AddMinutes(-3), Category.Checkpoint,
+            Checkpoint: new("Reviewed the calendar layout", "Check keyboard navigation"));
+        var other = new Observation(Guid.NewGuid(), now.AddMinutes(-1), Category.Checkpoint,
+            Checkpoint: new("Test harness", ""));
+        var topic = new Observation(Guid.NewGuid(), now.AddMinutes(-2), Category.Visual, Visual: new("GitHub Actions"));
+        var old = topic with { At = now.AddDays(-1) };
+        var video = topic with { Visual = new("Video editing") };
+        var earlier = calendar with { At = now.AddDays(-21) };
+        Observation[] saved = [earlier, old, editor, change, calendar, topic, other];
+        MemoryWindow[] Saved(string query) => Memory.Find(saved, query, now);
+        var step = Saved("What should I do next?").First();
+        Check(step.Summary.Contains("Check keyboard navigation") && step.Evidence.Single() == calendar &&
+            Saved("next steps harness").Length == 0, "next steps require explicit text on the matched checkpoint");
+        Check(Saved("checkpoints").Length == 3 && Saved("calendar checkpoint").Last().Evidence.Single() == earlier,
+            "individual checkpoint results, including older saved entries");
+        Check(Saved("checkpoints actions").Length == 0 && Saved("topics calendar").Length == 0,
+            "adjacent rows do not satisfy a request about a saved item");
+        var research = Saved("What was I researching yesterday?").Single();
+        Check(research.Evidence.Single() == old && research.Summary.Contains("Saved image topic · GitHub Actions") &&
+            !research.Summary.Contains("research") && Saved("GitHub Actions today").Single().Summary.Contains("GitHub Actions"),
+            "research retrieves a possible topic only");
+        Check(Saved("artifacts").Length == 0 && Saved("passed").Length == 0 &&
+            Memory.Find([video], "editing", now).Length == 0 && Memory.Find([video], "video editing", now).Length == 1,
+            "topics do not imply source text, outcomes or editing");
+        var recap = Saved("summary today").Single();
+        Check(recap.Daily && recap.Evidence.Length == 5 && recap.Summary.Contains("GitHub Actions") &&
+            recap.Summary.Contains("Atlas") && recap.Summary.Contains("Test harness") &&
+            recap.Summary.Contains("keyboard navigation") && !recap.Summary.Contains("hours"),
+            "daily recap covers saved and observed evidence only");
+        Check(Saved("summary").Length == 3 && Saved("summary yesterday").Single().Evidence.Single() == old,
+            "recap separates local calendar days");
+        Check(Memory.Find([topic, other], "what should I do next?", now).Length == 0 &&
+            !Memory.Find([topic, other], "summary today", now).Single().Summary.Contains("keyboard navigation"),
+            "deleting a checkpoint removes every derived next step");
+        Console.WriteLine("PASS local memory search, recaps, saved evidence, deletion and abstention");
     }
 }

@@ -1,0 +1,44 @@
+<UserControl x:Class="Dayweft.SavePanel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Foreground="#183932" FontFamily="Segoe UI" FontSize="14">
+ <UserControl.Resources>
+  <Style TargetType="TextBox">
+   <Setter Property="Padding" Value="9,6"/>
+   <Setter Property="BorderBrush" Value="#95B3AA"/>
+   <Setter Property="MaxLength" Value="120"/>
+   <Setter Property="IsUndoEnabled" Value="False"/>
+   <Setter Property="SpellCheck.IsEnabled" Value="False"/>
+  </Style>
+ </UserControl.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="0,4,6,2">
+   <TextBlock Text="Where do you want to resume?" FontSize="21" FontWeight="SemiBold"/>
+   <TextBlock Text="Keep up to 256 checkpoints beyond seven days. Avoid secrets." Foreground="#48645B" Margin="0,4,0,10"/>
+   <TextBlock Text="What you worked on" FontWeight="SemiBold" Margin="0,0,0,4"/>
+   <TextBox x:Name="CheckpointNote" AutomationProperties.Name="What you worked on"/>
+   <TextBlock Text="Next step (optional)" FontWeight="SemiBold" Margin="0,8,0,4"/>
+   <TextBox x:Name="CheckpointNext" AutomationProperties.Name="Next step"/>
+   <DockPanel Margin="0,10,0,12">
+    <Button x:Name="SaveCheckpoint" Content="Save checkpoint" Click="SaveNote" Background="#14634E" Foreground="White" DockPanel.Dock="Right"/>
+    <TextBlock x:Name="SaveStatus" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#14634E" Margin="0,0,6,0" TextWrapping="Wrap"/>
+   </DockPanel>
+   <Border Padding="14,12" CornerRadius="12" Background="#E2F0EB">
+    <StackPanel>
+     <TextBlock Text="Suggest a topic from one image" FontSize="17" FontWeight="SemiBold"/>
+     <TextBlock Text="Choose a local image or arm the shortcut for one editor or Word window. Only use non-sensitive content. Local OCR reads the full image. Only a topic you confirm enters history for seven days." TextWrapping="Wrap" Margin="0,5,0,10"/>
+     <StackPanel Orientation="Horizontal">
+      <Button Content="Choose image" x:Name="ReadImage" Click="Choose" Background="White"/>
+      <Button Content="Arm window shortcut" x:Name="ArmWindow" Click="Arm" Margin="8,0" Background="White"/>
+      <Button Content="Discard" x:Name="Discard" Click="Clear" Background="Transparent" IsEnabled="False"/>
+     </StackPanel>
+     <DockPanel Margin="0,10,0,0">
+      <Button x:Name="SaveTopic" DockPanel.Dock="Right" Click="Approve" IsEnabled="False" Content="Save topic" Background="#14634E" Foreground="White"/>
+      <TextBlock x:Name="VisualPreview" Margin="0,0,8,0" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"/>
+     </DockPanel>
+    </StackPanel>
+   </Border>
+   <TextBlock Text="Find saved items in Memory. Remove them in My activity." Margin="0,9,0,0" Foreground="#49615C" FontSize="13"/>
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

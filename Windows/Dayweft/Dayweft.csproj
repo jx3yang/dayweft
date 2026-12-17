@@ -10,6 +10,8 @@
     <Version>0.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Tesseract" Version="5.2.0" />
+    <Content Include="tessdata/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../Evals/Fixtures/*.json" LogicalName="Samples.%(Filename).json" />
     <InternalsVisibleTo Include="Checks" />
   </ItemGroup>

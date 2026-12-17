@@ -100,7 +100,7 @@ internal sealed class RevisionObserver
 
     // Check the opened handle before reading, including if a directory was swapped
     // after the attribute checks. Expand DOS short names used by some temp folders.
-    private static bool IsSingleLocalFile(SafeFileHandle file, string path)
+    internal static bool IsSingleLocalFile(SafeFileHandle file, string path)
     {
         if (!GetFileInformationByHandle(file, out var info) || info.Links != 1) return false;
         var actual = new StringBuilder(2048);
