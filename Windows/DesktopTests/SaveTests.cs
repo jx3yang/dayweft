@@ -123,6 +123,10 @@ internal sealed partial class Program
             Text("MemorySummary").Contains(NextStep, StringComparison.OrdinalIgnoreCase));
         SearchMemory(Topic);
         Check("Visual topic survived restart", () => Text("MemorySummary").Contains(Topic));
+        SearchMemory("topics");
+        Check("Only the approved topic is listed", () => Text("MemorySummary").Contains(Topic) &&
+            !Text("MemorySummary").Contains("Trip planning"));
+        WindowProof.Save(handle, "vision-memory");
         SearchMemory("artifacts");
         Check("OCR source words absent from search", () => Text("MemorySummary") == "No matching activity.");
         SearchMemory("what should I do next");

@@ -60,6 +60,11 @@ public partial class MainWindow : Window
             AutomationProperties.SetAutomationId(this, $"DesktopTest_{profile.Id:D}");
             TestBadge.Visibility = Visibility.Visible;
         }
+        Vision.Closed += () =>
+        {
+            Vision.Visibility = Visibility.Collapsed;
+            Demo.Visibility = Visibility.Visible;
+        };
         Saves.Profile = profile;
         Saves.SaveRequested += entry => Guard(() =>
         {
@@ -245,6 +250,7 @@ public partial class MainWindow : Window
     {
         if (!ready) return;
         bool demo = DemoTab.IsChecked == true;
+        Vision.Visibility = Visibility.Collapsed;
         Demo.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
         bool projects = ProjectTab.IsChecked == true;
         Projects.Visibility = projects ? Visibility.Visible : Visibility.Collapsed;
@@ -359,6 +365,13 @@ public partial class MainWindow : Window
     {
         RemoveButton.IsEnabled = History.SelectedItem is Observation { Category: Category.Visual or Category.Checkpoint };
         if (History.SelectedItem is Observation row) Details.Text = $"{row.At:u}  ·  {row.Id}";
+    }
+
+    private void ShowVision(object sender, RoutedEventArgs e)
+    {
+        Demo.Visibility = Visibility.Collapsed;
+        Vision.Visibility = Visibility.Visible;
+        Vision.Start();
     }
 
     private void ChangeDemo(object sender, SelectionChangedEventArgs e)

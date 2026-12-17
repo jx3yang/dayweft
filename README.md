@@ -4,7 +4,7 @@ Pick up where you left off, with a link from every fact to the observation behin
 
 ![Windows walkthrough showing memory search, visual topic review, checkpoints, next steps and deletion](docs/dayweft.gif)
 
-[Try the interactive sample](docs/demo.html) · [How the demo stays current](docs/WINDOWS.md#readme-walkthrough)
+[Watch the vision demo](docs/vision.gif) · [Try the interactive sample](docs/demo.html) · [How the demo stays current](docs/WINDOWS.md#readme-walkthrough)
 
 **Windows and macOS previews** · Start with two synthetic days or opt into a private timeline of editor and terminal activity. The app launches paused and has no network client. Resume uses a deterministic model substitute on synthetic data. Live activity has its own observation-based recap.
 
@@ -15,6 +15,8 @@ Pick up where you left off, with a link from every fact to the observation behin
 Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No separate runtime is needed. Open **My activity** to choose editors and terminals, including Windows Terminal with WSL. Minimize to the notification area. Closing the window quits. The unsigned preview uses Windows account protection for history and manual Recall filters.
 
 **Pick up where you left off.** While paused, open **Save** to write a checkpoint and an optional next step. Ask **Memory** `What should I do next?` after a restart. The latest 256 checkpoints survive the seven-day observation window. Choose **Today** or **Yesterday** for a recap with supporting observations.
+
+**Try vision without sharing a screen.** Open **Demo → Try vision** in Windows. Compare the same build log with and without a password label, then try a flight search and an ambiguous image. These examples run through local OCR and never enter Memory.
 
 **Review one visual topic.** Choose a non-sensitive image or arm **Ctrl + Alt + F8** for one supported editor or Word window. Local English OCR suggests a preset topic such as GitHub Actions. Only a label you confirm enters history. The full image is processed in memory, so [read the limits before use](docs/WINDOWS.md#review-a-visual-topic).
 

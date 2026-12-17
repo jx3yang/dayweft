@@ -57,6 +57,7 @@ internal sealed partial class Program
             step = "Save demo proof";
             WindowProof.Save(handle, "demo");
             ExerciseDemo();
+            ExerciseVisionDemo();
             ExerciseRecording();
             ExerciseSaves(profile);
             Quit();
@@ -146,6 +147,28 @@ internal sealed partial class Program
         Check("Hiding cited row recomputes Atlas", () => Text("Project") == "Atlas");
         Click("ResetButton");
         Check("Reset restores Orbit", () => Text("Project") == "Orbit");
+    }
+
+    private void ExerciseVisionDemo()
+    {
+        void Expect(string expected, string proof)
+        {
+            Check($"OCR demo {proof}", () => Text("VisionResult") == expected &&
+                Control("BuildSample").Current.IsEnabled, 20);
+            WindowProof.Save(handle, proof);
+        }
+
+        Click("TryVision");
+        Expect("GitHub Actions", "vision-build");
+        Click("PrivateSample");
+        Expect("No safe topic recognized", "vision-private");
+        Click("FlightSample");
+        Expect("Trip planning", "vision-flights");
+        Click("VagueSample");
+        Expect("No safe topic recognized", "vision-vague");
+        Click("BackToDemo");
+        Select("MemoryTab");
+        Check("Vision examples stay out of history", MemoryEmpty);
     }
 
     private void OpenActivity()

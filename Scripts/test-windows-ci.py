@@ -57,6 +57,9 @@ def fetch_evidence(run):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         for entry in archive.infolist():
             if entry.filename not in (
+                "desktop-proof/vision-build.png", "desktop-proof/vision-private.png",
+                "desktop-proof/vision-flights.png", "desktop-proof/vision-vague.png",
+                "desktop-proof/vision-memory.png",
                 "desktop-test.log", "desktop-proof/demo.png", "desktop-proof/recall.png",
                 "desktop-proof/projects.png", "desktop-proof/memory.png",
                 "desktop-proof/checkpoint.png", "desktop-proof/topic.png", "desktop-proof/resume.png",

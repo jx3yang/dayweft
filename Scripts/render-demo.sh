@@ -8,8 +8,25 @@ trap 'rm -rf "$tmp"' EXIT
 render=convert
 if command -v magick >/dev/null; then render=magick; fi
 font=/usr/share/fonts/truetype/dejavu/DejaVuSans
-titles=("Choose what to save" "Search your memory" "Check the evidence" "Save a checkpoint" "Review a topic" "Pick up again" "Erase your history")
-notes=("Recording starts only
+heading=("Where did I" "leave off?")
+if [[ ${3:-} == vision ]]; then
+    heading=("What can" "vision see?")
+    titles=("Recognize a topic" "Reject sensitive text" "Try a flight search" "Skip a vague image" "Review before saving" "Recall after restart")
+    notes=("The image supports
+a topic. No build
+outcome is inferred." "One added word blocks
+this sample. Filters
+can miss secrets." "Travel cues suggest
+a topic. A booking
+is still unknown." "Too little evidence
+means no suggestion." "In Save, review a
+separate window and
+approve its label." "Memory shows the
+approved label. Demo
+examples stay out.")
+else
+    titles=("Choose what to save" "Search your memory" "Check the evidence" "Save a checkpoint" "Review a topic" "Pick up again" "Erase your history")
+    notes=("Recording starts only
 after you opt in." "Find editor activity near
 a test file change." "Look for changes
 in the Git revision." "Add a note and the
@@ -17,6 +34,8 @@ next thing to try." "Save the topic without
 keeping the image." "Find your next step
 after reopening." "Erasing activity also
 clears the results.")
+
+fi
 
 # Delays are in hundredths of a second. Keep each UI state readable
 # even in clients that show only the first frame.
@@ -27,7 +46,7 @@ frame() {
     [[ -s "$input" ]] || { echo "Missing test frame: $name" >&2; exit 1; }
     local args=(-size 960x741 xc:'#0B3632' -font "$font-Bold.ttf"
         -fill '#9AE8C6' -pointsize 14 -annotate +30+57 "DAYWEFT   /   WINDOWS"
-        -fill white -pointsize 33 -annotate +28+134 'Where did I' -annotate +28+174 'leave off?')
+        -fill white -pointsize 33 -annotate +28+134 "${heading[0]}" -annotate +28+174 "${heading[1]}")
     for i in "${!titles[@]}"; do
         local y=$((230 + 47*i)) ink='#A9C7BF'
         if (( i == step )); then
@@ -44,16 +63,25 @@ frame() {
     frames+=(-delay "$delay" "$file")
 }
 
-frame consent       0 280
-frame before-search 1  85
-frame editor        1  80
-frame memory        1 320
-frame projects      2 160
-frame revision      2 265
-frame checkpoint    3 265
-frame topic         4 265
-frame resume        5 285
-frame erased        6 240
+if [[ ${3:-} == vision ]]; then
+    frame vision-build    0 340
+    frame vision-private  1 350
+    frame vision-flights  2 325
+    frame vision-vague    3 290
+    frame topic           4 350
+    frame vision-memory   5 380
+else
+    frame consent       0 280
+    frame before-search 1  85
+    frame editor        1  80
+    frame memory        1 320
+    frame projects      2 160
+    frame revision      2 265
+    frame checkpoint    3 265
+    frame topic         4 265
+    frame resume        5 285
+    frame erased        6 240
+fi
 
 "$render" "${frames[@]}" +dither -colors 128 -layers Optimize -loop 0 "$tmp/tour.gif"
 count=$("$render" "$tmp/tour.gif" -format "." info: | wc -c)

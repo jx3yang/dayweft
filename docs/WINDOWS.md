@@ -52,6 +52,19 @@ Pause recording and open **Save**. Enter a note and optional next step, each up 
 
 **Memory → Next steps** or `What should I do next?` finds the next steps you wrote. **Checkpoints** includes older saved notes. **Today** and **Yesterday** group evidence by local date, including app categories, projects, topics, the last checkpoint and the most recently recorded next step that day. These shortcuts use local search rules. A saved next step can become outdated.
 
+## Try the vision demo
+
+[Watch the six-frame walkthrough](vision.gif) or open **Demo → Try vision** in the Windows app. You can leave recording paused. No files, shortcuts or screen access are needed. The app draws each sample as an image and runs the same English OCR and topic classifier as **Save**.
+
+| Sample | Expected result | What to notice |
+| --- | --- | --- |
+| Build log | GitHub Actions | Workflow and runner terms suggest a topic. A successful build cannot be inferred. |
+| Private field | No safe topic recognized | The same image now includes the word “Password”. There is no credential in the sample. |
+| Flights | Trip planning | Departure, arrival and layover support travel context. There is no evidence of a purchase. |
+| Too vague | No safe topic recognized | Generic headings are insufficient to identify a topic. |
+
+Only the four synthetic inputs run in this demo. No result enters history. The last two frames of the walkthrough show a separate **Save** action with a synthetic editor window and the approved label in **Memory** after restart. Recognition is limited to predefined topics. A missed sensitive cue is possible, so keep real secrets away from visual review.
+
 ## Review a visual topic
 
 While paused, open **Save**. Choose one source.
@@ -117,14 +130,15 @@ The test profile triggers the window review directly on the isolated helper. The
 
 ## README walkthrough
 
-Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds a looping GIF from ten isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
+Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds the main walkthrough and a separate vision GIF from isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
 
-The publish job commits [the GIF](dayweft.gif) directly to `main` when the rendered file changes and the tested commit is still the branch tip. A failed test or missing frame leaves the previous tour in place. GIF-only pushes are excluded from the Windows workflow. Pull the latest `main` before pushing more changes if the bot has added a refresh commit.
+The publish job commits the [main](dayweft.gif) and [vision](vision.gif) GIFs directly to `main` when the rendered file changes and the tested commit is still the branch tip. A failed test or missing frame leaves the previous tour in place. GIF-only pushes are excluded from the Windows workflow. Pull the latest `main` before pushing more changes if the bot has added a refresh commit.
 
 To preview the animation locally on Linux, install ImageMagick and DejaVu Sans. After the [desktop test](#test-the-packaged-app-from-wsl), run the following command with `RUN_ID` set to the numeric GitHub Actions run ID.
 
 ```bash
 ./Scripts/render-demo.sh .build/desktop-proof/"$RUN_ID" .build/dayweft.gif
+./Scripts/render-demo.sh .build/desktop-proof/"$RUN_ID" .build/vision.gif vision
 ```
 
 When the walkthrough changes, keep the driver’s named frames, the evidence download list and the captions in `Scripts/render-demo.sh` in sync.

@@ -3,7 +3,7 @@ run-name: Windows ${{ inputs.test_id || github.sha }}
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/dayweft.gif']
+    paths-ignore: ['docs/dayweft.gif', 'docs/vision.gif']
   pull_request:
     paths: ['Scripts/render-demo.sh', 'Scripts/test-windows*', 'Windows/**', 'Evals/**', '.github/workflows/windows.yml']
   workflow_dispatch:
@@ -101,10 +101,13 @@ jobs:
             sudo apt-get install -y --no-install-recommends imagemagick fonts-dejavu-core
           fi
           ./Scripts/render-demo.sh desktop-proof dayweft.gif
+          ./Scripts/render-demo.sh desktop-proof vision.gif vision
       - uses: actions/upload-artifact@v4
         with:
           name: Dayweft-tour
-          path: dayweft.gif
+          path: |
+            dayweft.gif
+            vision.gif
           if-no-files-found: error
           retention-days: 7
 
@@ -131,19 +134,26 @@ jobs:
             echo "A newer push owns the walkthrough."
             exit 0
           fi
-          previous=$(gh api "$api/contents/docs/dayweft.gif?ref=$GITHUB_SHA" --jq .sha)
-          if [[ $(git hash-object dayweft.gif) == "$previous" ]]; then
-            echo "Walkthrough unchanged."
+          # Read the current docs tree once, including on first publication.
+          files=$(gh api "$api/contents/docs?ref=$GITHUB_SHA")
+          for name in dayweft.gif vision.gif; do
+            previous=$(jq -r --arg name "$name" '.[] | select(.name == $name) | .sha' <<<"$files")
+            if [[ $(git hash-object "$name") != "$previous" ]]; then
+              base64 -w0 "$name" | jq -Rs --arg path "docs/$name" '{path:$path, contents:.}' >> updates.jsonl
+            fi
+          done
+          if [[ ! -s updates.jsonl ]]; then
+            echo "Walkthroughs unchanged."
             exit 0
           fi
           # Require the tested tip even if another push lands during upload.
           query='mutation($input: CreateCommitOnBranchInput!) {
             createCommitOnBranch(input: $input) { commit { url } }
           }'
-          base64 -w0 dayweft.gif | jq -Rs --arg query "$query" --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" '
+          jq -s --arg query "$query" --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" '
             {query: $query, variables: {input: {
               branch: {repositoryNameWithOwner: $repo, branchName: "main"},
               expectedHeadOid: $sha,
               message: {headline: ("Refresh Dayweft tour for " + $sha[0:8])},
-              fileChanges: {additions: [{path: "docs/dayweft.gif", contents: .}]}
-            }}}' | gh api graphql --input - --jq .data.createCommitOnBranch.commit.url
+              fileChanges: {additions: .}
+            }}}' updates.jsonl | gh api graphql --input - --jq .data.createCommitOnBranch.commit.url

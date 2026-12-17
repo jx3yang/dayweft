@@ -98,12 +98,14 @@
    <TextBlock Foreground="#536862" FontSize="12" VerticalAlignment="Center" Text="Local only   /   Minimize to tray   /   Close to quit"/>
   </DockPanel>
   <Grid>
+   <local:VisionDemo x:Name="Vision" Visibility="Collapsed"/>
    <DockPanel x:Name="Demo">
     <StackPanel DockPanel.Dock="Top">
      <DockPanel Margin="0,8,0,14">
       <ComboBox DockPanel.Dock="Right" x:Name="Scenario" SelectedIndex="0" SelectionChanged="ChangeDemo">
        <ComboBoxItem>Single project</ComboBoxItem><ComboBoxItem>Project switch</ComboBoxItem>
       </ComboBox>
+      <Button x:Name="TryVision" DockPanel.Dock="Right" Content="Try vision" Click="ShowVision" Background="#14634E" Foreground="White" Margin="0,0,10,0"/>
       <TextBlock x:Name="Day" Foreground="#536862" VerticalAlignment="Center"/>
      </DockPanel>
      <Border CornerRadius="14" Background="#16483D" Padding="20,16" TextElement.Foreground="White">
