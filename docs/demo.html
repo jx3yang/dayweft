@@ -9,7 +9,7 @@
 <div class="label">Wednesday, December 16 · 10:00 AM in New York</div>
 <h1>Where did I leave off?</h1>
 <p class="muted">Explore a sample morning. This page runs offline and never reads your activity.</p>
-<nav><button id="timeline">My activity</button><button id="projects">Projects</button><button id="memory">Memory</button><button id="recall">Recall</button><button id="idea">Search concept</button></nav>
+<nav><button id="timeline">My activity</button><button id="projects">Projects</button><button id="memory">Memory</button><button id="recall">Recall</button><button id="idea">Checkpoints</button></nav>
 <section id="current">
 <div class="grid">
 <article>
@@ -18,7 +18,7 @@
 <div id="memoryFilter" hidden>
 <label for="terms">Search nearby observations</label><input id="terms" value="editing today" autocomplete="off">
 <label for="period">Matching windows</label><select id="period"></select>
-<p class="muted">Try “grid yesterday”, “editor test”, “media playing” or “passed”. This sample uses a small keyword list.</p>
+<p class="muted">Try “GitHub Actions”, “grid yesterday”, “editor test”, “media playing” or “passed”. This sample uses a small keyword list.</p>
 </div>
 <div id="filters" hidden><label for="filter" class="muted">Show recorded starts</label>
 <select id="filter"><option>Recent starts</option><option>Starts today</option><option>Starts yesterday</option><option>Editor starts</option><option>Terminal starts</option></select></div>
@@ -38,13 +38,13 @@
 </section>
 <section id="future" hidden>
 <div class="grid">
-<article><div class="label">Proposed feature · Sample notes only</div>
+<article><div class="label">Saved beyond seven days · Sample notes</div>
 <h2>Find a saved checkpoint</h2>
 <label for="query" class="muted">Search by project, topic or next step</label>
 <input id="query" type="search" value="Dayweft" maxlength="120" autocomplete="off">
-<div class="actions"><button>Dayweft</button><button>keyboard</button><button>Atlas</button><button>Yesterday</button></div>
+<div class="actions"><button>What should I do next?</button><button>keyboard</button><button>Atlas</button><button>Yesterday</button></div>
 <div id="results" aria-live="polite"></div></article>
-<aside><h2>What would make this possible?</h2><p>At the end of a session, save a short note with a project name, what changed and your next step. You choose what to keep after the seven-day activity window expires.</p><p>Each result can show who supplied the information. A terminal event alone cannot tell us that a build passed.</p><p class="muted">This prototype matches words in three invented notes. Windows Recall currently offers the five filters on the Recall tab. These notes are separate from the sample timeline.</p></aside></div>
+<aside><h2>Resume a task</h2><p>In the Windows app, pause recording and open Save. Write a short note and a next step. Open Memory and select Next steps to find it after a restart.</p><p>Dayweft keeps up to 256 checkpoints. A next step comes from your own note. The app cannot tell whether you finished it.</p><p class="muted">These three fictional notes are separate from the timeline. No notes leave this page.</p></aside></div>
 </section>
 <footer>The walkthrough simulates the Windows app’s data and filters. Restart is simulated in this tab. Reloading the page restores the samples.</footer>
 </main>
@@ -52,10 +52,10 @@
 const el=id=>document.getElementById(id);
 const change=(Kind,Language,Count=1)=>({Alias:'Atlas',Focus:'Debugging',Kind,Language,Count});
 const signal=(App,Role,TextChanged=false)=>({App,Role,TextChanged});
-const data=[[15,'15:35',4,,signal('Spreadsheet','Grid')],[15,'16:10',1],[15,'16:18',0],[15,'16:18',2],[15,'16:23',0],[16,'09:04',1],[16,'09:21',0],[16,'09:21',2],[16,'09:26',0],[16,'09:29',1],[16,'09:31',4,,signal('Editor','Text field',true)],[16,'09:34',3,change('source','C#',2)],[16,'09:40',3,change('test','C#')],[16,'09:43',0],[16,'09:52',2],[16,'09:53',4,,signal('Media player','Playing')],[16,'09:54',3,change('revision','')],[16,'09:56',0]].map(([day,time,c,Fact,Context],i)=>({
- day,time,c,label:Context?Context.App+' · '+Context.Role+(Context.App==='Media player'?'':' focused')+(Context.TextChanged?' · Text changed':''):Fact?'Atlas · Goal: Debugging · '+(Fact.Kind==='revision'?'Git revision changed':Fact.Count+' C# '+Fact.Kind+' file'+(Fact.Count===1?'':'s')+' changed'):['Interval ended','Editor','Terminal'][c],
+const data=[[15,'15:35',4,,signal('Spreadsheet','Grid')],[15,'16:10',1],[15,'16:18',0],[15,'16:18',2],[15,'16:23',0],[16,'09:04',1],[16,'09:21',0],[16,'09:21',2],[16,'09:26',0],[16,'09:29',1],[16,'09:31',4,,signal('Editor','Text field',true)],[16,'09:34',3,change('source','C#',2)],[16,'09:40',3,change('test','C#')],[16,'09:41',5,,,{Topic:'GitHub Actions'}],[16,'09:43',0],[16,'09:52',2],[16,'09:53',4,,signal('Media player','Playing')],[16,'09:54',3,change('revision','')],[16,'09:56',0]].map(([day,time,c,Fact,Context,Visual],i)=>({
+ day,time,c,label:Visual?'Visual topic · '+Visual.Topic:Context?Context.App+' · '+Context.Role+(Context.App==='Media player'?'':' focused')+(Context.TextChanged?' · Text changed':''):Fact?'Atlas · Goal: Debugging · '+(Fact.Kind==='revision'?'Git revision changed':Fact.Count+' C# '+Fact.Kind+' file'+(Fact.Count===1?'':'s')+' changed'):['Interval ended','Editor','Terminal'][c],
  local:(+time.slice(0,2)%12||12)+time.slice(2)+(+time.slice(0,2)>=12?' PM':' AM'),
- raw:{Id:'8c39c1f5-2174-4df8-9400-'+String(i+1).padStart(12,'0'),At:new Date('2026-12-'+day+'T'+time+':00-05:00').toISOString().replace('.000Z','+00:00'),Category:c,Fact,Context}
+ raw:{Id:'8c39c1f5-2174-4df8-9400-'+String(i+1).padStart(12,'0'),At:new Date('2026-12-'+day+'T'+time+':00-05:00').toISOString().replace('.000Z','+00:00'),Category:c,Fact,Context,Visual}
 })).reverse();
 let saved=data,mode='timeline',selected;
 function windows(){
@@ -98,11 +98,11 @@ function draw(){
  el('rows').replaceChildren();
  for(const row of list){
   const b=document.createElement('button');b.className='row'+(row===selected?' selected':'');
-  b.innerHTML='<time>'+row.local+'</time><span class="dot '+['end','','terminal','',''][row.c]+'"></span>'+row.label+'<small>Dec '+row.day+'</small>';
+  b.innerHTML='<time>'+row.local+'</time><span class="dot '+['end','','terminal','','',''][row.c]+'"></span>'+row.label+'<small>Dec '+row.day+'</small>';
   b.onclick=()=>{selected=row;draw();el('rows').querySelector('.selected').focus({preventScroll:true})};el('rows').append(b)
  }
  el('selection').textContent=selected?selected.label+' · '+selected.local:(memory?'No matching activity':projects?'No matching changes':'No matching starts');
- el('meaning').textContent=selected?['A selected app left the foreground, recording paused or input became idle. The event does not say which.','An editor came into focus. The record cannot identify a repository, file or edit.','A terminal came into focus. Even with WSL, the command and its result stay private.','Debugging is the goal you chose. Changes can include background work. These observations cannot establish whether a test passed or who made a commit.','The app reported a control role, a text change or playback state. No text, track names or audio are saved. A change can come from software.'][selected.c]:'Choose another filter.';
+ el('meaning').textContent=selected?['A selected app left the foreground, recording paused or input became idle. The event does not say which.','An editor came into focus. The record cannot identify a repository, file or edit.','A terminal came into focus. Even with WSL, the command and its result stay private.','Debugging is the goal you chose. Changes can include background work. These observations cannot establish whether a test passed or who made a commit.','The app reported a control role, a text change or playback state. No text, track names or audio are saved. A change can come from software.','You approved a suggested topic. The image and recognized text stay out of history. This does not establish that a workflow passed.'][selected.c]:'Choose another filter.';
  el('json').textContent=selected?JSON.stringify(selected.raw,null,2):'';
  el('forget').disabled=saved.length!==data.length;
 }
@@ -124,7 +124,7 @@ const notes=[
 ];
 function search(){
  const words=el('query').value.trim().toLowerCase().split(/\s+/);
- const hits=notes.filter(n=>words.every(w=>n.join(' ').toLowerCase().includes(w)));
+ const hits=el('query').value.trim().toLowerCase().replace(/[?]/g,'')==='what should i do next'?notes.filter(n=>n[3]):notes.filter(n=>words.every(w=>n.join(' ').toLowerCase().includes(w)));
  el('results').innerHTML=hits.map(([date,project,body,next])=>'<div class="note"><small>'+date+' · User note</small><h2>'+project+'</h2><p>'+body+'</p><b>Next step</b><br>'+next+'</div>').join('')||'No saved note matches those words.';
 }
 el('query').oninput=search;

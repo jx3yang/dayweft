@@ -159,6 +159,18 @@ internal static class Program
             Check(store.Read().Length == 0, "remove one checkpoint");
             restored.Start(true, false, now);
             Reject<InvalidOperationException>(() => restored.SaveManual(mark, now), "manual save during recording");
+            var many = Enumerable.Range(0, 257).Select(i => mark with { Id = Guid.NewGuid(),
+                At = now.AddDays(-9).AddMinutes(i) }).ToArray();
+            var appRows = Enumerable.Range(0, 4097).Select(i =>
+                new Observation(Guid.NewGuid(), now.AddSeconds(i), Category.Editor)).ToArray();
+            store.Write([.. many, .. appRows]);
+            restored.Load(now.AddHours(2));
+            Check(restored.Rows.SequenceEqual(many.Skip(1).Concat(appRows.Skip(1))),
+                "observation traffic does not evict saved checkpoints");
+            restored.Forget(now, now.AddHours(2));
+            Check(restored.Rows.SequenceEqual(many.Skip(1)), "forget cutoff preserves earlier checkpoints");
+            restored.Forget(DateTimeOffset.MinValue, now.AddHours(2));
+            Check(store.Read().Length == 0, "erase includes long-lived checkpoints");
             var app = new Application();
             var view = new MainWindow(store, desktop: false);
             view.Measure(new Size(640, 740));
