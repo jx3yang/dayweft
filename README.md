@@ -2,7 +2,7 @@
 
 Pick up where you left off, with a link from every fact to the observation behind it.
 
-![Windows demo showing recording choices, an editor and test search, Git revision evidence and history deletion](docs/dayweft.gif)
+![Windows walkthrough showing memory search, visual topic review, checkpoints, next steps and deletion](docs/dayweft.gif)
 
 [Try the interactive sample](docs/demo.html) · [How the demo stays current](docs/WINDOWS.md#readme-walkthrough)
 
@@ -14,11 +14,15 @@ Pick up where you left off, with a link from every fact to the observation behin
 
 Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No separate runtime is needed. Open **My activity** to choose editors and terminals, including Windows Terminal with WSL. Minimize to the notification area. Closing the window quits. The unsigned preview uses Windows account protection for history and manual Recall filters.
 
+**Pick up where you left off.** While paused, open **Save** to write a checkpoint and an optional next step. Ask **Memory** `What should I do next?` after a restart. The latest 256 checkpoints survive the seven-day observation window. Choose **Today** or **Yesterday** for a recap with supporting observations.
+
+**Review one visual topic.** Choose a non-sensitive image or arm **Ctrl + Alt + F8** for one supported editor or Word window. Local English OCR suggests a preset topic such as GitHub Actions. Only a label you confirm enters history. The full image is processed in memory, so [read the limits before use](docs/WINDOWS.md#review-a-visual-topic).
+
 **No folder required.** In **My activity**, opt into focused controls and text change notifications or media playback state. Open **Memory** and try `editing today` or `spreadsheet grid yesterday`. Each result shows the timestamped observations behind it. The recorder skips password controls and never requests field values or media titles. [See coverage and limitations](docs/WINDOWS.md#remember-activity-without-choosing-a-folder).
 
-Try the [offline walkthrough](docs/demo.html) by downloading and opening the HTML file. It uses synthetic data. The saved notes search is a concept.
+Try the [offline walkthrough](docs/demo.html) by downloading and opening the HTML file. It uses synthetic data. The HTML sample illustrates earlier search concepts. The Windows app includes live checkpoints.
 
-For more context, open **Projects**, choose one local folder and pick a label and optional goal. Start recording in **My activity**. Search for `Atlas debugging test` to find changes to test files under that label and goal. Dayweft can also detect a change in Git revision. It never reads source code or records screen or microphone input.
+For more context, open **Projects**, choose one local folder and pick a label and optional goal. Start recording in **My activity**. Search for `Atlas debugging test` to find changes to test files under that label and goal. Dayweft can also detect a change in Git revision. Project monitoring never opens source files. Visual review is a separate manual action. There is no microphone recording.
 
 [Test from WSL](docs/WINDOWS.md#test-the-packaged-app-from-wsl) with `./Scripts/test-windows.sh`. The driver operates the published app through Windows UI Automation, exercises foreground sampling with an isolated helper window and verifies persistence and deletion across three launches.
 

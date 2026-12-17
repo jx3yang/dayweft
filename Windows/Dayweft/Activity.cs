@@ -127,11 +127,18 @@ internal sealed class Activity(IHistory store)
     private void Save(IEnumerable<Observation> next, DateTimeOffset now, bool force = false)
     {
         // Separate quotas prevent a busy project from evicting deliberate notes.
-        var candidates = next.ToArray();
-        var recent = candidates.Where(r => r.Category != Category.Checkpoint &&
-            r.At > now.AddDays(-7)).TakeLast(4096);
-        var notes = candidates.Where(r => r.Category == Category.Checkpoint).TakeLast(256);
-        var kept = recent.Concat(notes).OrderBy(r => r.At).ToArray();
+        // Scan newest first, preserving insertion order even for equal times.
+        var cutoff = now.AddDays(-7);
+        int notes = 0, observations = 0;
+        var retained = new List<Observation>();
+        foreach (var row in next.Reverse())
+        {
+            if (row.Category == Category.Checkpoint ? ++notes <= 256 :
+                row.At > cutoff && ++observations <= 4096)
+                retained.Add(row);
+        }
+        retained.Reverse();
+        var kept = retained.ToArray();
         if (!force && Rows.SequenceEqual(kept)) return;
         store.Write(kept);
         Rows = kept;

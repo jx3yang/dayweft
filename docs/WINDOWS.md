@@ -46,12 +46,29 @@ Each three-second sample groups distinct recognized files by language and type. 
 
 **Clear** removes the folder selection and leaves existing history intact. Use the deletion controls in **My activity** to remove rows.
 
+## Save a checkpoint
+
+Pause recording and open **Save**. Enter a note and optional next step, each up to 120 characters. Save explicitly before switching tabs or minimizing. Keep private information out of both fields. Some common secret patterns are blocked but a detector can miss sensitive text.
+
+**Memory → Next steps** or `What should I do next?` finds the next steps you wrote. **Checkpoints** includes older saved notes. **Today** and **Yesterday** group evidence by local date, including app categories, projects, topics, the last checkpoint and the most recently recorded next step that day. These shortcuts use local search rules. A saved next step can become outdated.
+
+## Review a visual topic
+
+While paused, open **Save**. Choose one source.
+
+- **Choose image** reads one local PNG or JPEG up to 16 MiB, 4,096 pixels per side and 12 million pixels total. The original file stays where it was. Remote, linked, offline and unsupported files are skipped.
+- **Arm window shortcut** registers Ctrl + Alt + F8 for up to 30 seconds. Switch to a supported editor or Word, focus the document and press the shortcut once. This asks the foreground window to render its entire client area, including other panes. Make sure *everything* in the window is safe to process. The window must be visible with a supported non-password field or document in focus. Browsers, terminals, password dialogs and unsupported controls are excluded from this shortcut. Some editors or graphics surfaces may not render successfully.
+
+Review the suggestion. **Save topic** adds its label with the time of approval. **Discard** cancels or drops the result. Changing tabs, minimizing, locking or closing discards the preview. Neither option activates continuous visual monitoring.
+
+English [Tesseract](https://www.nuget.org/packages/Tesseract/5.2.0) and its [recognition model](https://github.com/tesseract-ocr/tessdata_fast) ship with the app. Recognition runs on the CPU. A local classifier looks for multiple matching cues from [12 supported topics](../Windows/Dayweft/VisualFact.cs). An unsupported or sensitive image can yield no result. The recognizer can miss secrets or suggest an incorrect topic. Use only non-sensitive content. A saved topic establishes neither authorship nor task completion.
+
 ## Local data
 
-- Each live row holds a random ID, a UTC timestamp and a category. Project rows add the label, goal, language, type and count. Context rows add a coarse app category, role or playback state and a text change flag. Neither process names nor elapsed idle times are stored. No window titles, key events, screenshots, URLs, paths or command history are saved.
+- Each live row holds a random ID, a UTC timestamp and a category. Project rows add the label, goal, language, type and count. Context rows add a coarse app category, role or playback state and a text change flag. Visual rows hold one confirmed topic. Checkpoint rows contain the note and next step you enter. No raw OCR or image is written into the history.
 - The app protects the snapshot at `%LOCALAPPDATA%\Dayweft\activity.v1` with Windows DPAPI for the current user. Other code running under your Windows account can potentially decrypt it. History is separate from the Mac. There is no sync.
-- The limit is 4,096 events or seven days, whichever comes first. Pruning runs on load, write and every five minutes after history opens. Closed apps cannot prune.
-- Pause to **Forget last 15 minutes** or **Erase all activity**. Deletion replaces the snapshot and refreshes Recall. Backups and crash leftovers can persist. If the file cannot be decrypted, recording stays off. The app does not overwrite unreadable history.
+- The limit for observations and approved visual topics is 4,096 events or seven days, whichever comes first. The latest 256 manual checkpoints have no time expiry. The 257th replaces the oldest. Pruning runs on load, write and every five minutes after history opens. Closed apps cannot prune.
+- While paused in **My activity**, select a checkpoint or topic and choose **Remove selected**. **Forget last 15 minutes** and **Erase all activity** also apply to checkpoints and topics. Deletion replaces the snapshot and refreshes Recall. Backups and crash leftovers can persist. If the file cannot be decrypted, recording stays off. The app does not overwrite unreadable history.
 - To remove everything, quit the app, remove the extracted preview folder and remove the Dayweft folder under Local App Data if you also want to discard its history.
 
 ## Build from the repository
@@ -88,7 +105,7 @@ CI mode checks the remote commit, submits a unique run ID and waits for that run
 The driver runs outside the published application, with no reference to its code. Windows UI Automation locates controls inside the launched process. The driver opens the app three times.
 
 1. Check the paused state. Select Project switch, follow a citation, hide its row and reset. Check that recording requires explicit category consent.
-2. Enable Editors and focus sampling. Verify a synthetic password control contributes no field metadata. Start a fresh recording with a synthetic project. Focus a text box, simulate edits and check that the control reports changes without disclosing its text. Test combined memory queries, project evidence and app filters. Quit.
+2. Enable Editors and focus sampling. Verify a synthetic password control contributes no field metadata. Start a fresh recording with a synthetic project. Focus a text box, simulate edits and check that the control reports changes without disclosing its text. Test combined memory queries, project evidence and app filters. Save a synthetic checkpoint, reject a password field and a sensitive image, recognize a synthetic PNG, discard the preview and approve a synthetic window topic. Quit.
 3. Relaunch paused and verify the entry survived. Invoke erase and accept the native confirmation dialog. Quit again.
 4. Open a third time, verify empty history and quit cleanly.
 
@@ -96,11 +113,11 @@ Each run uses a unique test profile with its own mutex and DPAPI-protected histo
 
 When available, window-only images of the isolated demo, Memory, Projects and Recall views are saved under `.build/desktop-proof/`. The driver never takes a screenshot of the whole desktop. CI retains the log and available PNGs in **Dayweft-desktop-proof** for seven days. The launcher downloads them into a run-specific directory. The log includes two point-in-time working-set and cumulative CPU readings. These are diagnostics, not a performance benchmark.
 
-Real media sessions are disabled in the test profile. Player support, third-party control support, real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.
+The test profile triggers the window review directly on the isolated helper. The production shortcut, file picker and actual third-party windows still need hands-on verification. Real media sessions are disabled in the test profile. Player support, third-party control support, real editor and terminal recognition, long idle periods, tray interactions, session lock and machine sleep still need separate hands-on testing.
 
 ## README walkthrough
 
-Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds a looping GIF from seven isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
+Every push to `main` runs the Windows workflow. Once the desktop tests pass, the tour job builds a looping GIF from ten isolated Dayweft window renders. The sample uses synthetic activity. The driver never captures the whole desktop. Pull requests that run the Windows workflow produce a preview artifact only.
 
 The publish job commits [the GIF](dayweft.gif) directly to `main` when the rendered file changes and the tested commit is still the branch tip. A failed test or missing frame leaves the previous tour in place. GIF-only pushes are excluded from the Windows workflow. Pull the latest `main` before pushing more changes if the bot has added a refresh commit.
 
