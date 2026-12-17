@@ -20,7 +20,7 @@ Extract the entire **Dayweft-Windows-x64** artifact and open **Dayweft.exe**. No
 
 **No folder required.** In **My activity**, opt into focused controls and text change notifications or media playback state. Open **Memory** and try `editing today` or `spreadsheet grid yesterday`. Each result shows the timestamped observations behind it. The recorder skips password controls and never requests field values or media titles. [See coverage and limitations](docs/WINDOWS.md#remember-activity-without-choosing-a-folder).
 
-Try the [offline walkthrough](docs/demo.html) by downloading and opening the HTML file. It uses synthetic data. The HTML sample illustrates earlier search concepts. The Windows app includes live checkpoints.
+Try the [offline walkthrough](docs/demo.html) by downloading and opening the HTML file. It uses synthetic data. Explore an approved visual topic and try a next-step search.
 
 For more context, open **Projects**, choose one local folder and pick a label and optional goal. Start recording in **My activity**. Search for `Atlas debugging test` to find changes to test files under that label and goal. Dayweft can also detect a change in Git revision. Project monitoring never opens source files. Visual review is a separate manual action. There is no microphone recording.
 

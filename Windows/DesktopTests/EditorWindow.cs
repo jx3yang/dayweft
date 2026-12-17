@@ -48,7 +48,7 @@ internal sealed class EditorWindow : IDisposable
                 {
                     Title = "Dayweft desktop check",
                     Content = input,
-                    Width = visualText == null ? 360 : 650, Height = visualText == null ? 100 : 290,
+                    Width = visualText == null ? 360 : 650, Height = visualText == null ? 175 : 290,
                     WindowStartupLocation = WindowStartupLocation.CenterScreen
                 };
                 editor.Closed += (_, _) => Dispatcher.CurrentDispatcher.BeginInvokeShutdown(DispatcherPriority.Normal);

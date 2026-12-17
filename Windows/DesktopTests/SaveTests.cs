@@ -15,6 +15,23 @@ internal sealed partial class Program
     private void SetText(string id, string value) =>
         Pattern<ValuePattern>(Control(id), ValuePattern.Pattern).SetValue(value);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wparam, IntPtr lparam);
+
+    private void ArmFixture()
+    {
+        Click("ArmWindow");
+        Check("Window review armed", () => Text("VisualPreview").Contains("Ctrl + Alt + F8"));
+    }
+
+    private void TriggerFixture()
+    {
+        // The target HWND and its run-specific automation ID were verified at
+        // launch. Never inject input into the desktop or register a global key.
+        if (root.Current.ProcessId != app.Id || root.Current.AutomationId != $"DesktopTest_{run:D}" ||
+            !PostMessage(handle, 0x312, 0x4457, 0x770003)) throw new InvalidOperationException();
+    }
+
     private void ExerciseSaves(string profile)
     {
         Select("SaveTab");
@@ -31,13 +48,15 @@ internal sealed partial class Program
         Click("SaveCheckpoint");
         Check("Sensitive checkpoint rejected", () => Text("SaveStatus").Contains("Remove sensitive"));
 
+        ArmFixture();
         using (var password = new EditorWindow(password: true))
         {
             Check("Synthetic password window ready", () => password.InFront);
-            Click("ArmWindow");
-            Check("Password window cannot produce a visual topic", () => password.InFront &&
+            TriggerFixture();
+            Check("Password window cannot produce a visual topic", () =>
                 Text("VisualPreview").Contains("No safe topic") &&
                 !Control("SaveTopic").Current.IsEnabled, 20);
+            Check("Password control remained in front", () => password.InFront);
         }
 
         Select("MemoryTab");
@@ -56,10 +75,11 @@ internal sealed partial class Program
         Check("Unconfirmed topic absent from history", () => Text("MemorySummary") == "No matching activity.");
         Select("SaveTab");
         Check("Navigating away discards the preview", () => !Control("SaveTopic").Current.IsEnabled);
+        ArmFixture();
         using (var editor = new EditorWindow(visualText: SampleText))
         {
             Check("Synthetic visual window ready", () => editor.InFront);
-            Click("ArmWindow");
+            TriggerFixture();
             Check("Single-window preview offers only a recognized topic", () => editor.InFront && HasTopicPreview(), 20);
         }
         WindowProof.Save(handle, "topic");

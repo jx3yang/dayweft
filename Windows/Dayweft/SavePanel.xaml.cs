@@ -48,7 +48,7 @@ public partial class SavePanel : UserControl
     {
         expiry.Stop();
         if (source == null) return;
-        UnregisterHotKey(source.Handle, Shortcut);
+        if (Profile == null) UnregisterHotKey(source.Handle, Shortcut);
         source.RemoveHook(Trigger);
         source = null;
     }
@@ -112,9 +112,11 @@ public partial class SavePanel : UserControl
     private void Arm(object sender, RoutedEventArgs e)
     {
         ResetVisual();
-        if (Profile != null) { Analyze(null); return; }
+        // In the isolated profile the driver posts this notification directly
+        // to its own test instance after bringing the helper to the foreground.
+        if (Profile != null) Dayweft.Foreground.AllowTestWindow(Profile);
         var host = (HwndSource)PresentationSource.FromVisual(this);
-        if (host == null || !RegisterHotKey(host.Handle, Shortcut, Modifiers, F8))
+        if (host == null || Profile == null && !RegisterHotKey(host.Handle, Shortcut, Modifiers, F8))
         {
             VisualPreview.Text = "Shortcut unavailable. Choose a local image.";
             return;
@@ -149,8 +151,6 @@ public partial class SavePanel : UserControl
         VisualFact? result = null;
         try
         {
-            // The isolated driver owns its foreground window. No global keys in tests.
-            if (Profile != null && file == null) await Task.Delay(400, operation.Token);
             if (Slot.Wait(0))
                 result = await ReadOnce(file, operation.Token).WaitAsync(operation.Token);
         }
